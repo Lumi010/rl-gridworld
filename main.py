@@ -34,13 +34,16 @@ def main():
     grid = create_grid()
     agent_pos = [0, 0]
 
-    print_grid(grid, agent_pos)
-    print("Agent position:", agent_pos)
+    while True:
+        print_grid(grid, agent_pos)
+        print("Agent position:", agent_pos)
 
-    action = input("Enter move (up/down/left/right): ")
-    agent_pos = move_agent(agent_pos, action)
+        action = input("Enter move (up/down/left/right) or 'q' to quit: ")
 
-    print("New position:", agent_pos)
+        if action == 'q':
+            break
+
+        agent_pos = move_agent(agent_pos, action)
 
 
 if __name__ == "__main__":
