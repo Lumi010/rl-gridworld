@@ -19,13 +19,13 @@ def print_grid(grid, agent_pos):
 def move_agent(agent_pos, action):
     row, col = agent_pos
 
-    if action == "up":
+    if action == "up" and row > 0:
         row -= 1
-    elif action == "down":
+    elif action == "down" and row < 2:
         row += 1
-    elif action == "left":
+    elif action == "left" and col > 0:
         col -= 1
-    elif action == "right":
+    elif action == "right" and col < 2:
         col += 1
 
     return [row, col]
