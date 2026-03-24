@@ -44,38 +44,57 @@ def initialize_q_table():
 
     return Q
 def choose_action(Q, state):
-    actions = ["up", "down", "left", "right"]
-    action = random.choice(actions)
-    return action
+    actions = Q[state]
+
+    # If agent has no knowledge it explores
+    if all(value == 0 for value in actions.values()):
+        return random.choice(["up", "down", "left", "right"])
+
+    # Otherwise it exploits 
+    max_value = max(actions.values())
+
+    best_actions = []
+    for action in actions:
+        if actions[action] == max_value:
+            best_actions.append(action)
+
+    return random.choice(best_actions)
 def main():
     Q = initialize_q_table()
     print(Q)
     grid = create_grid()
     agent_pos = [0, 0]
 
-    while True:
-        print_grid(grid, agent_pos)
-        print("Agent position:", agent_pos)
+    for episode in range(150):
+        print(f"\n=== Episode {episode} ===")
+        agent_pos = [0, 0]
+        while True:
+            print_grid(grid, agent_pos)
+            print("Agent position:", agent_pos)
     
-        state = tuple(agent_pos)
-        action = choose_action(Q, state)
+            state = tuple(agent_pos)
+            action = choose_action(Q, state)
 
-        agent_pos = move_agent(agent_pos, action)
+            agent_pos = move_agent(agent_pos, action)
 
-        reward = -1
+            reward = -1
+ 
+            if agent_pos == [2, 2]:
+               reward = 10
+               print("🎉 Goal reached! Reward:", reward)
+            else:
+                print("Reward:", reward)
+        
+            next_state = tuple(agent_pos)
+            max_future = max(Q[next_state].values())
 
-        if agent_pos == [2, 2]:
-            reward = 10
-            print("🎉 Goal reached! Reward:", reward)
-        else:
-            print("Reward:", reward)
+            gamma = 0.9
 
-  
-        Q[state][action] = reward
-        print("Updated Q:", Q[state][action])
+            Q[state][action] = reward + gamma * max_future
+            print("Updated Q:", Q[state][action])
 
-        if agent_pos == [2, 2]:
-            break
+            if agent_pos == [2, 2]:
+                break
 
 if __name__ == "__main__":
     main()
