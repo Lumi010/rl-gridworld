@@ -1,3 +1,4 @@
+import random
 def create_grid():
     grid = [
         ['S', '.', '.'],
@@ -30,6 +31,10 @@ def move_agent(agent_pos, action):
 
     return [row, col]
 
+def choose_action():
+    actions = ["up", "down", "left", "right"]
+    action = random.choice(actions)
+    return action
 def main():
     grid = create_grid()
     agent_pos = [0, 0]
@@ -38,10 +43,9 @@ def main():
         print_grid(grid, agent_pos)
         print("Agent position:", agent_pos)
 
-        action = input("Enter move (up/down/left/right) or 'q' to quit: ")
+        action = choose_action()
+        print("Action chosen:", action)
 
-        if action == 'q':
-            break
 
         agent_pos = move_agent(agent_pos, action)
 
