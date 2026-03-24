@@ -30,34 +30,52 @@ def move_agent(agent_pos, action):
         col += 1
 
     return [row, col]
+def initialize_q_table():
+    Q = {}
 
-def choose_action():
+    for row in range(3):
+        for col in range(3):
+            Q[(row, col)] = {
+                "up": 0,
+                "down": 0,
+                "left": 0,
+                "right": 0
+            }
+
+    return Q
+def choose_action(Q, state):
     actions = ["up", "down", "left", "right"]
     action = random.choice(actions)
     return action
 def main():
+    Q = initialize_q_table()
+    print(Q)
     grid = create_grid()
     agent_pos = [0, 0]
 
     while True:
         print_grid(grid, agent_pos)
         print("Agent position:", agent_pos)
-
-        action = choose_action()
-        print("Action chosen:", action)
-
+    
+        state = tuple(agent_pos)
+        action = choose_action(Q, state)
 
         agent_pos = move_agent(agent_pos, action)
 
-        reward = -1  # penalty for each move
+        reward = -1
 
         if agent_pos == [2, 2]:
             reward = 10
             print("🎉 Goal reached! Reward:", reward)
-            break
         else:
             print("Reward:", reward)
 
+  
+        Q[state][action] = reward
+        print("Updated Q:", Q[state][action])
+
+        if agent_pos == [2, 2]:
+            break
 
 if __name__ == "__main__":
     main()
