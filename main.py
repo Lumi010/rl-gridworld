@@ -45,6 +45,15 @@ def main():
 
         agent_pos = move_agent(agent_pos, action)
 
+        reward = -1  # penalty for each move
+
+        if agent_pos == [2, 2]:
+            reward = 10
+            print("🎉 Goal reached! Reward:", reward)
+            break
+        else:
+            print("Reward:", reward)
+
 
 if __name__ == "__main__":
     main()
