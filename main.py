@@ -65,7 +65,7 @@ def main():
     grid = create_grid()
     agent_pos = [0, 0]
 
-    for episode in range(150):
+    for episode in range(50):
         print(f"\n=== Episode {episode} ===")
         agent_pos = [0, 0]
         while True:
@@ -88,11 +88,12 @@ def main():
             next_state = tuple(agent_pos)
             max_future = max(Q[next_state].values())
 
+            alpha = 0.1
             gamma = 0.9
 
-            Q[state][action] = reward + gamma * max_future
-            print("Updated Q:", Q[state][action])
-
+            Q[state][action] = Q[state][action] + alpha * (
+            reward + gamma * max_future - Q[state][action]
+            )
             if agent_pos == [2, 2]:
                 break
 
