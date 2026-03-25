@@ -1,10 +1,12 @@
 import random
 def create_grid():
     grid = [
-        ['S', '.', '.'],
-        ['.', '.', '.'],
-        ['.', '.', 'G']
-    ]
+    ['S', '.', '.', '.', '.'],
+    ['.', '.', '.', '.', '.'],
+    ['.', '.', '.', '.', '.'],
+    ['.', '.', '.', '.', '.'],
+    ['.', '.', '.', '.', 'G']
+]
     return grid
 
 
@@ -22,19 +24,19 @@ def move_agent(agent_pos, action):
 
     if action == "up" and row > 0:
         row -= 1
-    elif action == "down" and row < 2:
+    elif action == "down" and row < 4:
         row += 1
     elif action == "left" and col > 0:
         col -= 1
-    elif action == "right" and col < 2:
+    elif action == "right" and col < 4:
         col += 1
 
     return [row, col]
 def initialize_q_table():
     Q = {}
 
-    for row in range(3):
-        for col in range(3):
+    for row in range(5):
+        for col in range(5):
             Q[(row, col)] = {
                 "up": 0,
                 "down": 0,
@@ -44,13 +46,14 @@ def initialize_q_table():
 
     return Q
 def choose_action(Q, state):
-    actions = Q[state]
+    epsilon = 0.2  # 20% exploration
 
-    # If agent has no knowledge it explores
-    if all(value == 0 for value in actions.values()):
+    # Explore
+    if random.random() < epsilon:
         return random.choice(["up", "down", "left", "right"])
 
-    # Otherwise it exploits 
+    # Exploit
+    actions = Q[state]
     max_value = max(actions.values())
 
     best_actions = []
@@ -61,14 +64,17 @@ def choose_action(Q, state):
     return random.choice(best_actions)
 def main():
     Q = initialize_q_table()
-    print(Q)
+   
     grid = create_grid()
     agent_pos = [0, 0]
 
-    for episode in range(50):
+    for episode in range(45):
         print(f"\n=== Episode {episode} ===")
         agent_pos = [0, 0]
-        while True:
+        steps = 0
+        
+        for step in range(50):
+            
             print_grid(grid, agent_pos)
             print("Agent position:", agent_pos)
     
@@ -78,8 +84,8 @@ def main():
             agent_pos = move_agent(agent_pos, action)
 
             reward = -1
- 
-            if agent_pos == [2, 2]:
+            steps += 1
+            if agent_pos == [4, 4]:
                reward = 10
                print("🎉 Goal reached! Reward:", reward)
             else:
@@ -94,8 +100,9 @@ def main():
             Q[state][action] = Q[state][action] + alpha * (
             reward + gamma * max_future - Q[state][action]
             )
-            if agent_pos == [2, 2]:
+            if agent_pos == [4, 4]:
                 break
+        print(f"Episode {episode} finished in {steps} steps")
 
 if __name__ == "__main__":
     main()
