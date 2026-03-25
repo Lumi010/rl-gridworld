@@ -45,8 +45,8 @@ def initialize_q_table():
             }
 
     return Q
-def choose_action(Q, state):
-    epsilon = 0.1  # 10% exploration
+def choose_action(Q, state, epsilon):
+   
 
     # Explore
     if random.random() < epsilon:
@@ -76,7 +76,9 @@ def main():
    
     grid = create_grid()
     agent_pos = [0, 0]
-
+    epsilon = 1.0
+    min_epsilon = 0.05
+    decay = 0.95
     for episode in range(100):
         print(f"\n=== Episode {episode} ===")
         agent_pos = [0, 0]
@@ -88,7 +90,7 @@ def main():
             print("Agent position:", agent_pos)
     
             state = tuple(agent_pos)
-            action = choose_action(Q, state)
+            action = choose_action(Q, state, epsilon)
 
             agent_pos, reward, done = step(agent_pos, action)
             steps += 1
@@ -111,6 +113,7 @@ def main():
                break
         print(f"Episode {episode} finished in {steps} steps")
         episode_steps.append(steps)
+        epsilon = max(min_epsilon, epsilon * decay)
     print("\nSteps per episode:")
     print(episode_steps)   
 
