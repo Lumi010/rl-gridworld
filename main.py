@@ -1,3 +1,10 @@
+"""
+GridWorld Reinforcement Learning (Q-Learning)
+
+- Custom environment (GridWorld)
+- Agent with epsilon-greedy policy
+- Q-learning implementation from scratch
+"""
 import random
 
 def create_grid():
@@ -23,7 +30,6 @@ def print_grid(grid, agent_pos):
 
 def initialize_q_table():
     Q = {}
-
     for row in range(5):
         for col in range(5):
             Q[(row, col)] = {
@@ -32,26 +38,7 @@ def initialize_q_table():
                 "left": 0,
                 "right": 0
             }
-
     return Q
-
-
-def choose_action(Q, state, epsilon):
-
-    # Explore
-    if random.random() < epsilon:
-        return random.choice(["up", "down", "left", "right"])
-
-    # Exploit
-    actions = Q[state]
-    max_value = max(actions.values())
-
-    best_actions = []
-    for action in actions:
-        if actions[action] == max_value:
-            best_actions.append(action)
-
-    return random.choice(best_actions)
 
 
 # ---------------- ENVIRONMENT ----------------
@@ -89,21 +76,52 @@ class GridWorld:
         return tuple(self.agent_pos), reward, done
 
 
-# ---------------- MAIN TRAINING ----------------
+# ---------------- AGENT ----------------
+class Agent:
+    def __init__(self):
+        self.Q = initialize_q_table()
+        self.epsilon = 1.0
+        self.min_epsilon = 0.01
+        self.decay = 0.95
+        self.alpha = 0.1
+        self.gamma = 0.9
+
+    def choose_action(self, state):
+
+        # Explore
+        if random.random() < self.epsilon:
+            return random.choice(["up", "down", "left", "right"])
+
+        # Exploit
+        actions = self.Q[state]
+        max_value = max(actions.values())
+
+        best_actions = []
+        for action in actions:
+            if actions[action] == max_value:
+                best_actions.append(action)
+
+        return random.choice(best_actions)
+
+    def learn(self, state, action, reward, next_state):
+        max_future = max(self.Q[next_state].values())
+
+        self.Q[state][action] = self.Q[state][action] + self.alpha * (
+            reward + self.gamma * max_future - self.Q[state][action]
+        )
+
+    def decay_epsilon(self):
+        self.epsilon = max(self.min_epsilon, self.epsilon * self.decay)
+
+
+# ---------------- MAIN ----------------
 def main():
-    Q = initialize_q_table()
+    env = GridWorld()
+    agent = Agent()
+
     episode_steps = []
 
-    env = GridWorld()
-
-    epsilon = 1.0
-    min_epsilon = 0.01
-    decay = 0.98
-
-    alpha = 0.1
-    gamma = 0.9
-
-    for episode in range(500):
+    for episode in range(100):
         print(f"\n=== Episode {episode} ===")
 
         state = env.reset()
@@ -114,7 +132,7 @@ def main():
             print_grid(env.grid, env.agent_pos)
             print("Agent position:", env.agent_pos)
 
-            action = choose_action(Q, state, epsilon)
+            action = agent.choose_action(state)
 
             next_state, reward, done = env.step(action)
             steps += 1
@@ -124,13 +142,9 @@ def main():
             else:
                 print("Reward:", reward)
 
-            max_future = max(Q[next_state].values())
+            agent.learn(state, action, reward, next_state)
 
-            Q[state][action] = Q[state][action] + alpha * (
-                reward + gamma * max_future - Q[state][action]
-            )
-
-            state = next_state  # IMPORTANT
+            state = next_state
 
             if done:
                 break
@@ -138,7 +152,7 @@ def main():
         print(f"Episode {episode} finished in {steps} steps")
         episode_steps.append(steps)
 
-        epsilon = max(min_epsilon, epsilon * decay)
+        agent.decay_epsilon()
 
     print("\nSteps per episode:")
     print(episode_steps)
