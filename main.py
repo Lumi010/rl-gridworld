@@ -66,6 +66,10 @@ def get_reward(agent_pos):
     if agent_pos == [4, 4]:
         return 10, True   # reward, done
     return -1, False
+def step(agent_pos, action):
+    new_pos = move_agent(agent_pos, action)
+    reward, done = get_reward(new_pos)
+    return new_pos, reward, done
 def main():
     Q = initialize_q_table()
    
