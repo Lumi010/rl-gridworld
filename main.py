@@ -62,6 +62,10 @@ def choose_action(Q, state):
             best_actions.append(action)
 
     return random.choice(best_actions)
+def get_reward(agent_pos):
+    if agent_pos == [4, 4]:
+        return 10, True   # reward, done
+    return -1, False
 def main():
     Q = initialize_q_table()
    
@@ -83,10 +87,10 @@ def main():
 
             agent_pos = move_agent(agent_pos, action)
 
-            reward = -1
+            reward, done = get_reward(agent_pos)
             steps += 1
-            if agent_pos == [4, 4]:
-               reward = 10
+
+            if done:
                print("🎉 Goal reached! Reward:", reward)
             else:
                 print("Reward:", reward)
@@ -100,8 +104,8 @@ def main():
             Q[state][action] = Q[state][action] + alpha * (
             reward + gamma * max_future - Q[state][action]
             )
-            if agent_pos == [4, 4]:
-                break
+            if done:
+               break
         print(f"Episode {episode} finished in {steps} steps")
 
 if __name__ == "__main__":
