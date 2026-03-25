@@ -72,6 +72,7 @@ def step(agent_pos, action):
     return new_pos, reward, done
 def main():
     Q = initialize_q_table()
+    episode_steps = []
    
     grid = create_grid()
     agent_pos = [0, 0]
@@ -93,7 +94,7 @@ def main():
             steps += 1
 
             if done:
-               print("🎉 Goal reached! Reward:", reward)
+               print(" Goal reached! Reward:", reward)
             else:
                 print("Reward:", reward)
         
@@ -109,6 +110,9 @@ def main():
             if done:
                break
         print(f"Episode {episode} finished in {steps} steps")
+        episode_steps.append(steps)
+    print("\nSteps per episode:")
+    print(episode_steps)   
 
 if __name__ == "__main__":
     main()
