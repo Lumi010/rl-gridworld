@@ -17,10 +17,10 @@ def create_grid():
     ]
     return grid
 
-def initialize_q_table():
+def initialize_q_table(size):
     Q = {}
-    for row in range(5):
-        for col in range(5):
+    for row in range(size):
+        for col in range(size):
             Q[(row, col)] = {
                 "up": 0,
                 "down": 0,
@@ -32,9 +32,26 @@ def initialize_q_table():
 
 # ---------------- ENVIRONMENT ----------------
 class GridWorld:
-    def __init__(self):
-        self.grid = create_grid()
-        self.agent_pos = (0, 0)
+    def create_grid(self):
+        grid = []
+
+        for i in range(self.size):
+            row = []
+            for j in range(self.size):
+                if (i, j) == (0, 0):
+                    row.append('S')
+                elif (i, j) == (self.size - 1, self.size - 1):
+                    row.append('G')
+                else:
+                    row.append('.')
+            grid.append(row)  # ← FIXED (inside loop)
+
+        return grid
+    def __init__(self, size=5):
+       self.size = size
+       self.grid = self.create_grid()
+       self.agent_pos = (0, 0)
+
 
     def reset(self):
         self.agent_pos = (0, 0)
@@ -54,17 +71,17 @@ class GridWorld:
 
         if action == "up" and row > 0:
             row -= 1
-        elif action == "down" and row < 4:
+        elif action == "down" and row < self.size - 1:
             row += 1
         elif action == "left" and col > 0:
             col -= 1
-        elif action == "right" and col < 4:
+        elif action == "right" and col < self.size - 1:
             col += 1
 
         self.agent_pos = (row, col)
 
     def get_reward(self):
-        if self.agent_pos == (4, 4):
+        if self.agent_pos == (self.size - 1, self.size - 1):
             return 10, True
         return -1, False
 
@@ -76,11 +93,11 @@ class GridWorld:
 
 # ---------------- AGENT ----------------
 class Agent:
-    def __init__(self):
-        self.Q = initialize_q_table()
+    def __init__(self, size):
+        self.Q = initialize_q_table(size)
         self.epsilon = 1.0
         self.min_epsilon = 0.01
-        self.decay = 0.95
+        self.decay = 0.99
         self.alpha = 0.1
         self.gamma = 0.9
 
@@ -114,18 +131,18 @@ class Agent:
 
 # ---------------- MAIN ----------------
 def main():
-    env = GridWorld()
-    agent = Agent()
+    env = GridWorld(size=10)
+    agent = Agent(env.size)
 
     episode_steps = []
 
-    for episode in range(100):
+    for episode in range(500):
         print(f"\n=== Episode {episode} ===")
 
         state = env.reset()
         steps = 0
 
-        for t in range(50):
+        for t in range(100):
 
             env.render()
 
