@@ -17,17 +17,6 @@ def create_grid():
     ]
     return grid
 
-
-def print_grid(grid, agent_pos):
-    for i, row in enumerate(grid):
-        for j, cell in enumerate(row):
-            if [i, j] == agent_pos:
-                print("A", end=" ")
-            else:
-                print(cell, end=" ")
-        print()
-
-
 def initialize_q_table():
     Q = {}
     for row in range(5):
@@ -45,11 +34,20 @@ def initialize_q_table():
 class GridWorld:
     def __init__(self):
         self.grid = create_grid()
-        self.agent_pos = [0, 0]
+        self.agent_pos = (0, 0)
 
     def reset(self):
-        self.agent_pos = [0, 0]
-        return tuple(self.agent_pos)
+        self.agent_pos = (0, 0)
+        return self.agent_pos
+    
+    def render(self):
+        for i, row in enumerate(self.grid):
+            for j, cell in enumerate(row):
+                if (i, j) == self.agent_pos:
+                    print("A", end=" ")
+                else:
+                    print(cell, end=" ")
+            print()  
 
     def move_agent(self, action):
         row, col = self.agent_pos
@@ -63,17 +61,17 @@ class GridWorld:
         elif action == "right" and col < 4:
             col += 1
 
-        self.agent_pos = [row, col]
+        self.agent_pos = (row, col)
 
     def get_reward(self):
-        if self.agent_pos == [4, 4]:
+        if self.agent_pos == (4, 4):
             return 10, True
         return -1, False
 
     def step(self, action):
         self.move_agent(action)
         reward, done = self.get_reward()
-        return tuple(self.agent_pos), reward, done
+        return self.agent_pos, reward, done
 
 
 # ---------------- AGENT ----------------
@@ -129,8 +127,7 @@ def main():
 
         for t in range(50):
 
-            print_grid(env.grid, env.agent_pos)
-            print("Agent position:", env.agent_pos)
+            env.render()
 
             action = agent.choose_action(state)
 
