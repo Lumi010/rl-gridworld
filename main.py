@@ -4,6 +4,7 @@ GridWorld Reinforcement Learning (Q-Learning)
 - Custom environment (GridWorld)
 - Agent with epsilon-greedy policy
 - Q-learning implementation from scratch
+# Reward shaping: encourages movement toward goal using distance difference
 """
 import random
 
@@ -119,10 +120,36 @@ class Agent:
     def __init__(self, size):
         self.Q = initialize_q_table(size)
         self.epsilon = 0.6
-        self.min_epsilon = 0.01
-        self.decay = 0.94
+        self.min_epsilon = 0
+        self.decay = 0.96
         self.alpha = 0.1
         self.gamma = 0.9
+
+    def print_policy(self, size):
+        arrows = {
+            "up": "↑",
+            "down": "↓",
+            "left": "←",
+            "right": "→"
+        }
+
+        for row in range(size):
+            for col in range(size):
+                state = (row, col)
+
+                actions = self.Q[state]
+                max_value = max(actions.values())
+
+                best_actions = []
+                for action in actions:
+                    if actions[action] == max_value:
+                        best_actions.append(action)
+
+                best_action = random.choice(best_actions)
+
+                print(arrows[best_action], end=" ")
+
+            print()    
 
     def choose_action(self, state):
 
@@ -186,6 +213,7 @@ def main():
             if done:
                 break
 
+        
         print(f"Episode {episode} finished in {steps} steps")
         episode_steps.append(steps)
 
@@ -193,6 +221,8 @@ def main():
 
     print("\nSteps per episode:")
     print(episode_steps)
+    print("\nLearned Policy:")
+    agent.print_policy(env.size)
 
 
 if __name__ == "__main__":
