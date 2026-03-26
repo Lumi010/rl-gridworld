@@ -32,6 +32,7 @@ def initialize_q_table(size):
 
 # ---------------- ENVIRONMENT ----------------
 class GridWorld:
+    
     def create_grid(self):
         grid = []
 
@@ -47,6 +48,11 @@ class GridWorld:
             grid.append(row)  # ← FIXED (inside loop)
 
         return grid
+    
+    def get_distance(self, pos):
+        goal = (self.size - 1, self.size - 1)
+        return abs(pos[0] - goal[0]) + abs(pos[1] - goal[1])
+    
     def __init__(self, size=5):
        self.size = size
        self.grid = self.create_grid()
@@ -86,18 +92,35 @@ class GridWorld:
         return -1, False
 
     def step(self, action):
+        old_pos = self.agent_pos
+        old_distance = self.get_distance(old_pos)
+
+    
         self.move_agent(action)
-        reward, done = self.get_reward()
-        return self.agent_pos, reward, done
+ 
+        new_pos = self.agent_pos
+        new_distance = self.get_distance(new_pos)
+
+    
+        if new_pos == (self.size - 1, self.size - 1):
+            return new_pos, 10, True
+
+        if old_pos == new_pos:
+            return new_pos, -2, False
+
+   
+        reward = old_distance - new_distance
+
+        return new_pos, reward, False
 
 
 # ---------------- AGENT ----------------
 class Agent:
     def __init__(self, size):
         self.Q = initialize_q_table(size)
-        self.epsilon = 1.0
+        self.epsilon = 0.6
         self.min_epsilon = 0.01
-        self.decay = 0.99
+        self.decay = 0.94
         self.alpha = 0.1
         self.gamma = 0.9
 
@@ -136,13 +159,13 @@ def main():
 
     episode_steps = []
 
-    for episode in range(500):
+    for episode in range(100):
         print(f"\n=== Episode {episode} ===")
 
         state = env.reset()
         steps = 0
 
-        for t in range(100):
+        for t in range(50):
 
             env.render()
 
