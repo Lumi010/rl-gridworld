@@ -37,16 +37,25 @@ class GridWorld:
     def create_grid(self):
         grid = []
 
+        obstacles = [(1,1), (2,2), (3,1)]  # hardcoded for now
+
         for i in range(self.size):
             row = []
             for j in range(self.size):
+
                 if (i, j) == (0, 0):
                     row.append('S')
+
                 elif (i, j) == (self.size - 1, self.size - 1):
                     row.append('G')
+
+                elif (i, j) in obstacles:
+                    row.append('X')
+
                 else:
                     row.append('.')
-            grid.append(row)  # ← FIXED (inside loop)
+
+            grid.append(row)
 
         return grid
     
@@ -96,20 +105,31 @@ class GridWorld:
         old_pos = self.agent_pos
         old_distance = self.get_distance(old_pos)
 
-    
-        self.move_agent(action)
- 
-        new_pos = self.agent_pos
-        new_distance = self.get_distance(new_pos)
+        row, col = old_pos
 
     
+        if action == "up":
+            next_row, next_col = row - 1, col
+        elif action == "down":
+            next_row, next_col = row + 1, col
+        elif action == "left":
+            next_row, next_col = row, col - 1
+        elif action == "right":
+            next_row, next_col = row, col + 1
+
+                # check boundary
+        if not (0 <= next_row < self.size and 0 <= next_col < self.size):
+            return old_pos, -2, False
+            # check obstacle
+        if self.grid[next_row][next_col] == 'X':
+            return old_pos, -10, False
+        new_pos = (next_row, next_col)
+        self.agent_pos = new_pos
+        
         if new_pos == (self.size - 1, self.size - 1):
             return new_pos, 10, True
 
-        if old_pos == new_pos:
-            return new_pos, -2, False
-
-   
+        new_distance = self.get_distance(new_pos)
         reward = old_distance - new_distance
 
         return new_pos, reward, False
