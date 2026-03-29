@@ -49,7 +49,7 @@ class GridWorld:
                 elif (i, j) == (self.size - 1, self.size - 1):
                     row.append('G')
 
-                elif (i, j) in obstacles:
+                elif (i, j) in self.obstacles:
                     row.append('X')
 
                 else:
@@ -59,14 +59,112 @@ class GridWorld:
 
         return grid
     
+    def is_path_valid(self):
+
+        start = (0, 0)
+        goal = (self.size - 1, self.size - 1)
+
+    # Queue for BFS
+        queue = [start]
+
+    # Track visited nodes
+        visited = set()
+        visited.add(start)
+
+        while queue:
+
+            current = queue.pop(0)  
+            row, col = current
+
+        # If goal reached
+            if current == goal:
+                return True
+
+        # Explore neighbors
+            moves = [
+                (row - 1, col),  # up
+                (row + 1, col),  # down
+                (row, col - 1),  # left
+                (row, col + 1)   # right
+            ]
+
+            for next_row, next_col in moves:
+
+                next_pos = (next_row, next_col)
+
+            # 1. Boundary check
+                if not (0 <= next_row < self.size and 0 <= next_col < self.size):
+                    continue
+
+            # 2. Obstacle check
+                if next_pos in self.obstacles:
+                    continue
+
+            # 3. Visited check
+                if next_pos in visited:
+                    continue
+
+            # Add to queue
+                queue.append(next_pos)
+                visited.add(next_pos)
+
+    
+        return False
+
+    def generate_obstacles(self, density, seed=None):
+
+    # 1. Control randomness (for reproducibility)
+        if seed is not None:
+            random.seed(seed)
+
+    # 2. Calculate how many obstacles we need
+        total_cells = self.size * self.size
+        num_obstacles = int(density * total_cells)
+
+    # 3. Use a set to avoid duplicates
+        obstacles = set()
+
+    # 4. Define start and goal positions
+        start = (0, 0)
+        goal = (self.size - 1, self.size - 1)
+
+    # 5. Generate obstacles
+        while len(obstacles) < num_obstacles:
+
+            row = random.randint(0, self.size - 1)
+            col = random.randint(0, self.size - 1)
+
+            position = (row, col)
+
+        # 6. Avoid placing on start or goal
+            if position != start and position != goal:
+                obstacles.add(position)
+
+        return obstacles
+    
     def get_distance(self, pos):
         goal = (self.size - 1, self.size - 1)
         return abs(pos[0] - goal[0]) + abs(pos[1] - goal[1])
     
-    def __init__(self, size=5):
-       self.size = size
-       self.grid = self.create_grid()
-       self.agent_pos = (0, 0)
+    def __init__(self, size=5, density = 0.15, seed=None):
+        self.size = size
+
+        max_attempts = 50
+
+        for _ in range(max_attempts):
+
+            self.obstacles = self.generate_obstacles(density, seed)
+
+            if self.is_path_valid():
+                break
+
+        else:
+        # fallback (if all attempts fail)
+            print("Warning: Could not generate valid grid, using empty obstacles")
+            self.obstacles = set()
+
+        self.grid = self.create_grid()
+        self.agent_pos = (0, 0)
 
 
     def reset(self):
@@ -129,8 +227,7 @@ class GridWorld:
         if new_pos == (self.size - 1, self.size - 1):
             return new_pos, 10, True
 
-        new_distance = self.get_distance(new_pos)
-        reward = old_distance - new_distance
+        reward = -1
 
         return new_pos, reward, False
 
@@ -139,9 +236,9 @@ class GridWorld:
 class Agent:
     def __init__(self, size):
         self.Q = initialize_q_table(size)
-        self.epsilon = 0.6
-        self.min_epsilon = 0
-        self.decay = 0.96
+        self.epsilon = 1.0
+        self.decay = 0.995
+        self.min_epsilon = 0.02
         self.alpha = 0.1
         self.gamma = 0.9
 
@@ -206,7 +303,7 @@ def main():
 
     episode_steps = []
 
-    for episode in range(100):
+    for episode in range(500):
         print(f"\n=== Episode {episode} ===")
 
         state = env.reset()
