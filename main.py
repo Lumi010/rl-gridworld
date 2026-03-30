@@ -37,8 +37,6 @@ class GridWorld:
     def create_grid(self):
         grid = []
 
-        obstacles = [(1,1), (2,2), (3,1)]  # hardcoded for now
-
         for i in range(self.size):
             row = []
             for j in range(self.size):
@@ -64,10 +62,8 @@ class GridWorld:
         start = (0, 0)
         goal = (self.size - 1, self.size - 1)
 
-    # Queue for BFS
         queue = [start]
 
-    # Track visited nodes
         visited = set()
         visited.add(start)
 
@@ -76,11 +72,9 @@ class GridWorld:
             current = queue.pop(0)  
             row, col = current
 
-        # If goal reached
             if current == goal:
                 return True
 
-        # Explore neighbors
             moves = [
                 (row - 1, col),  # up
                 (row + 1, col),  # down
@@ -92,19 +86,15 @@ class GridWorld:
 
                 next_pos = (next_row, next_col)
 
-            # 1. Boundary check
                 if not (0 <= next_row < self.size and 0 <= next_col < self.size):
                     continue
 
-            # 2. Obstacle check
                 if next_pos in self.obstacles:
                     continue
 
-            # 3. Visited check
                 if next_pos in visited:
                     continue
 
-            # Add to queue
                 queue.append(next_pos)
                 visited.add(next_pos)
 
@@ -113,22 +103,22 @@ class GridWorld:
 
     def generate_obstacles(self, density, seed=None):
 
-    # 1. Control randomness (for reproducibility)
+    #  Control randomness (for reproducibility)
         if seed is not None:
             random.seed(seed)
 
-    # 2. Calculate how many obstacles we need
+    #  Calculate how many obstacles we need
         total_cells = self.size * self.size
         num_obstacles = int(density * total_cells)
 
-    # 3. Use a set to avoid duplicates
+    #  Use a set to avoid duplicates
         obstacles = set()
 
-    # 4. Define start and goal positions
+    #  Define start and goal positions
         start = (0, 0)
         goal = (self.size - 1, self.size - 1)
 
-    # 5. Generate obstacles
+    #  Generate obstacles
         while len(obstacles) < num_obstacles:
 
             row = random.randint(0, self.size - 1)
@@ -136,7 +126,7 @@ class GridWorld:
 
             position = (row, col)
 
-        # 6. Avoid placing on start or goal
+        #  Avoid placing on start or goal
             if position != start and position != goal:
                 obstacles.add(position)
 
@@ -159,7 +149,6 @@ class GridWorld:
                 break
 
         else:
-        # fallback (if all attempts fail)
             print("Warning: Could not generate valid grid, using empty obstacles")
             self.obstacles = set()
 
@@ -172,13 +161,25 @@ class GridWorld:
         return self.agent_pos
     
     def render(self):
-        for i, row in enumerate(self.grid):
-            for j, cell in enumerate(row):
+        for i in range(self.size):
+            for j in range(self.size):
+
                 if (i, j) == self.agent_pos:
                     print("A", end=" ")
+
+                elif (i, j) == (0, 0):
+                    print("S", end=" ")
+
+                elif (i, j) == (self.size - 1, self.size - 1):
+                    print("G", end=" ")
+
+                elif (i, j) in self.obstacles:
+                    print("X", end=" ")
+
                 else:
-                    print(cell, end=" ")
-            print()  
+                    print(".", end=" ")
+
+            print() 
 
     def move_agent(self, action):
         row, col = self.agent_pos
@@ -198,6 +199,59 @@ class GridWorld:
         if self.agent_pos == (self.size - 1, self.size - 1):
             return 10, True
         return -1, False
+    
+    def update_obstacles(self):
+        new_obstacles = set()
+
+        actions = ["up", "down", "left", "right", "stay"]
+
+        for obs in self.obstacles:
+            row, col = obs
+            action = random.choice(actions)
+
+           # print(f"Obstacle {obs} tries {action}")
+
+        # Compute next position
+            if action == "up":
+                next_pos = (row - 1, col)
+            elif action == "down":
+                next_pos = (row + 1, col)
+            elif action == "left":
+                next_pos = (row, col - 1)
+            elif action == "right":
+                next_pos = (row, col + 1)
+            else:  # stay
+                next_pos = (row, col)
+
+            #print(f"   → wants to go {next_pos}")    
+
+            next_row, next_col = next_pos
+
+        # --- VALIDATION ---
+        #  Stay in bounds
+            if not (0 <= next_row < self.size and 0 <= next_col < self.size):
+              #  print("   ❌ rejected (out of bounds)")
+                new_obstacles.add(obs)
+                continue
+
+        #  Don't move into goal
+            if next_pos == (self.size - 1, self.size - 1):
+             #   print("   ❌ rejected (goal)")
+                new_obstacles.add(obs)
+                continue
+
+        
+            if next_pos in new_obstacles:
+               # print("   ❌ rejected (collision)")
+                new_obstacles.add(obs)
+                continue
+
+        
+           # print("   ✅ move accepted")
+            new_obstacles.add(next_pos)
+
+    # Apply update (two-phase)
+        self.obstacles = new_obstacles
 
     def step(self, action):
         old_pos = self.agent_pos
@@ -219,17 +273,24 @@ class GridWorld:
         if not (0 <= next_row < self.size and 0 <= next_col < self.size):
             return old_pos, -2, False
             # check obstacle
-        if self.grid[next_row][next_col] == 'X':
+        if (next_row, next_col) in self.obstacles:
             return old_pos, -10, False
         new_pos = (next_row, next_col)
         self.agent_pos = new_pos
-        
-        if new_pos == (self.size - 1, self.size - 1):
-            return new_pos, 10, True
 
-        reward = -1
+# ---  Move obstacles AFTER agent moves ---
+        self.update_obstacles()
 
-        return new_pos, reward, False
+# ---  Check if obstacle hits agent ---
+        if self.agent_pos in self.obstacles:
+            return self.agent_pos, -10, False
+
+# --- Goal check ---
+        if self.agent_pos == (self.size - 1, self.size - 1):
+            return self.agent_pos, 10, True
+
+# --- Default step penalty ---
+        return self.agent_pos, -1, False
 
 
 # ---------------- AGENT ----------------
@@ -238,8 +299,8 @@ class Agent:
         self.Q = initialize_q_table(size)
         self.epsilon = 1.0
         self.decay = 0.995
-        self.min_epsilon = 0.02
-        self.alpha = 0.1
+        self.min_epsilon = 0.15
+        self.alpha = 0.05
         self.gamma = 0.9
 
     def print_policy(self, size):
@@ -298,12 +359,14 @@ class Agent:
 
 # ---------------- MAIN ----------------
 def main():
+        
+    
     env = GridWorld(size=10)
     agent = Agent(env.size)
 
     episode_steps = []
 
-    for episode in range(500):
+    for episode in range(300):
         print(f"\n=== Episode {episode} ===")
 
         state = env.reset()
@@ -311,7 +374,7 @@ def main():
 
         for t in range(50):
 
-            env.render()
+           # env.render()
 
             action = agent.choose_action(state)
 
