@@ -100,7 +100,39 @@ class GridWorld:
 
     
         return False
+    def get_state(self):
+        row, col = self.agent_pos
 
+    # --- UP ---
+        next_row, next_col = row - 1, col
+        if next_row < 0 or (next_row, next_col) in self.obstacles:
+            up_blocked = 1
+        else:
+            up_blocked = 0
+
+    # --- DOWN ---
+        next_row, next_col = row + 1, col
+        if next_row >= self.size or (next_row, next_col) in self.obstacles:
+            down_blocked = 1
+        else:
+            down_blocked = 0
+
+    # --- LEFT ---
+        next_row, next_col = row, col - 1
+        if next_col < 0 or (next_row, next_col) in self.obstacles:
+            left_blocked = 1
+        else:
+            left_blocked = 0
+
+    # --- RIGHT ---
+        next_row, next_col = row, col + 1
+        if next_col >= self.size or (next_row, next_col) in self.obstacles:
+            right_blocked = 1
+        else:
+            right_blocked = 0
+
+        return (row, col, up_blocked, down_blocked, left_blocked, right_blocked)
+    
     def generate_obstacles(self, density, seed=None):
 
     #  Control randomness (for reproducibility)
@@ -158,7 +190,7 @@ class GridWorld:
 
     def reset(self):
         self.agent_pos = (0, 0)
-        return self.agent_pos
+        return self.get_state()
     
     def render(self):
         for i in range(self.size):
@@ -255,11 +287,9 @@ class GridWorld:
 
     def step(self, action):
         old_pos = self.agent_pos
-        old_distance = self.get_distance(old_pos)
-
         row, col = old_pos
 
-    
+    # --- Compute intended move ---
         if action == "up":
             next_row, next_col = row - 1, col
         elif action == "down":
@@ -269,39 +299,50 @@ class GridWorld:
         elif action == "right":
             next_row, next_col = row, col + 1
 
-                # check boundary
+    # --- Boundary check ---
         if not (0 <= next_row < self.size and 0 <= next_col < self.size):
-            return old_pos, -2, False
-            # check obstacle
-        if (next_row, next_col) in self.obstacles:
-            return old_pos, -10, False
-        new_pos = (next_row, next_col)
-        self.agent_pos = new_pos
+            return self.get_state(), -2, False
 
-# ---  Move obstacles AFTER agent moves ---
+    # --- Obstacle check ---
+        if (next_row, next_col) in self.obstacles:
+            return self.get_state(), -10, False
+
+    # --- Apply move ---
+        self.agent_pos = (next_row, next_col)
+
+    # --- Move obstacles AFTER agent moves ---
         self.update_obstacles()
 
-# ---  Check if obstacle hits agent ---
+    # --- Check if obstacle hits agent ---
         if self.agent_pos in self.obstacles:
-            return self.agent_pos, -10, False
+            return self.get_state(), -10, False
 
-# --- Goal check ---
+    # --- Goal check ---
         if self.agent_pos == (self.size - 1, self.size - 1):
-            return self.agent_pos, 10, True
+            return self.get_state(), 10, True
 
-# --- Default step penalty ---
-        return self.agent_pos, -1, False
+    # --- Default step penalty ---
+        return self.get_state(), -1, False
 
 
 # ---------------- AGENT ----------------
 class Agent:
     def __init__(self, size):
-        self.Q = initialize_q_table(size)
+        self.Q = {}
         self.epsilon = 1.0
         self.decay = 0.995
         self.min_epsilon = 0.15
         self.alpha = 0.05
         self.gamma = 0.9
+
+    def ensure_state(self, state):
+        if state not in self.Q:
+            self.Q[state] = {
+                "up": 0,
+                "down": 0,
+                "left": 0,
+                "right": 0
+            }
 
     def print_policy(self, size):
         arrows = {
@@ -331,11 +372,14 @@ class Agent:
 
     def choose_action(self, state):
 
-        # Explore
+    # Ensure state exists
+        self.ensure_state(state)
+
+    # Explore
         if random.random() < self.epsilon:
             return random.choice(["up", "down", "left", "right"])
 
-        # Exploit
+    # Exploit
         actions = self.Q[state]
         max_value = max(actions.values())
 
@@ -345,10 +389,17 @@ class Agent:
                 best_actions.append(action)
 
         return random.choice(best_actions)
-
+    
     def learn(self, state, action, reward, next_state):
+
+    # --- Ensure both states exist FIRST ---
+        self.ensure_state(state)
+        self.ensure_state(next_state)
+
+    # --- Get best future value ---
         max_future = max(self.Q[next_state].values())
 
+    # --- Q-learning update ---
         self.Q[state][action] = self.Q[state][action] + self.alpha * (
             reward + self.gamma * max_future - self.Q[state][action]
         )
@@ -402,7 +453,7 @@ def main():
     print("\nSteps per episode:")
     print(episode_steps)
     print("\nLearned Policy:")
-    agent.print_policy(env.size)
+   #agent.print_policy(env.size)
 
 
 if __name__ == "__main__":
