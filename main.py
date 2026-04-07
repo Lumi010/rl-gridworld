@@ -1,10 +1,6 @@
 """
 GridWorld Reinforcement Learning (Q-Learning)
 
-- Custom environment (GridWorld)
-- Agent with epsilon-greedy policy
-- Q-learning implementation from scratch
-# Reward shaping: encourages movement toward goal using distance difference
 """
 import random
 
@@ -56,6 +52,7 @@ class GridWorld:
             grid.append(row)
 
         return grid
+    
     
     def is_path_valid(self):
 
@@ -131,7 +128,20 @@ class GridWorld:
         else:
             right_blocked = 0
 
-        return (row, col, up_blocked, down_blocked, left_blocked, right_blocked)
+    # --- NEW: Distance to goal ---
+        distance = self.get_distance((row, col))
+        # --- 2-step obstacle awareness ---
+        up_far = 1 if self.is_obstacle((row - 2, col)) else 0
+        down_far = 1 if self.is_obstacle((row + 2, col)) else 0
+        left_far = 1 if self.is_obstacle((row, col - 2)) else 0
+        right_far = 1 if self.is_obstacle((row, col + 2)) else 0
+
+        return (
+        row, col,
+        up_blocked, down_blocked, left_blocked, right_blocked,
+        distance,
+        up_far, down_far, left_far, right_far
+        )
     
     def generate_obstacles(self, density, seed=None):
 
@@ -167,6 +177,11 @@ class GridWorld:
     def get_distance(self, pos):
         goal = (self.size - 1, self.size - 1)
         return abs(pos[0] - goal[0]) + abs(pos[1] - goal[1])
+    def is_obstacle(self, pos):
+        r, c = pos
+        return (0 <= r < self.size and 
+                0 <= c < self.size and 
+                pos in self.obstacles)
     
     def __init__(self, size=5, density = 0.15, seed=None):
         self.size = size
@@ -235,7 +250,7 @@ class GridWorld:
     def update_obstacles(self):
         new_obstacles = set()
 
-        actions = ["up", "down", "left", "right", "stay"]
+        actions = ["up", "down", "left", "right", "stay", "stay", "stay"]
 
         for obs in self.obstacles:
             row, col = obs
@@ -262,24 +277,24 @@ class GridWorld:
         # --- VALIDATION ---
         #  Stay in bounds
             if not (0 <= next_row < self.size and 0 <= next_col < self.size):
-              #  print("   ❌ rejected (out of bounds)")
+              #  print(" rejected (out of bounds)")
                 new_obstacles.add(obs)
                 continue
 
         #  Don't move into goal
             if next_pos == (self.size - 1, self.size - 1):
-             #   print("   ❌ rejected (goal)")
+             #   print(" rejected (goal)")
                 new_obstacles.add(obs)
                 continue
 
         
             if next_pos in new_obstacles:
-               # print("   ❌ rejected (collision)")
+               # print("  rejected (collision)")
                 new_obstacles.add(obs)
                 continue
 
         
-           # print("   ✅ move accepted")
+           # print("  move accepted")
             new_obstacles.add(next_pos)
 
     # Apply update (two-phase)
@@ -288,6 +303,7 @@ class GridWorld:
     def step(self, action):
         old_pos = self.agent_pos
         row, col = old_pos
+        old_distance = self.get_distance(old_pos)
 
     # --- Compute intended move ---
         if action == "up":
@@ -309,6 +325,7 @@ class GridWorld:
 
     # --- Apply move ---
         self.agent_pos = (next_row, next_col)
+        new_distance = self.get_distance(self.agent_pos)
 
     # --- Move obstacles AFTER agent moves ---
         self.update_obstacles()
@@ -322,17 +339,24 @@ class GridWorld:
             return self.get_state(), 10, True
 
     # --- Default step penalty ---
-        return self.get_state(), -1, False
+        if new_distance < old_distance:
+            reward = -0.5   # moving closer → less penalty
+        elif new_distance > old_distance:
+            reward = -1.5   # moving away → more penalty
+        else:
+            reward = -1     # same distance
+
+        return self.get_state(), reward, False
 
 
 # ---------------- AGENT ----------------
 class Agent:
     def __init__(self, size):
         self.Q = {}
-        self.epsilon = 1.0
+        self.epsilon = 1
         self.decay = 0.995
-        self.min_epsilon = 0.15
-        self.alpha = 0.05
+        self.min_epsilon = 0.1
+        self.alpha = 0.02
         self.gamma = 0.9
 
     def ensure_state(self, state):
@@ -412,8 +436,10 @@ class Agent:
 def main():
         
     
-    env = GridWorld(size=10)
+    env = GridWorld(size=10, density=0.4)
     agent = Agent(env.size)
+    success_count = 0
+    total_rewards = []
 
     episode_steps = []
 
@@ -422,17 +448,21 @@ def main():
 
         state = env.reset()
         steps = 0
+        episode_reward = 0
 
-        for t in range(50):
+
+        for t in range(80):
 
            # env.render()
 
             action = agent.choose_action(state)
 
             next_state, reward, done = env.step(action)
+            episode_reward += reward
             steps += 1
 
             if done:
+                success_count += 1
                 print("Goal reached! Reward:", reward)
             else:
                 print("Reward:", reward)
@@ -447,8 +477,39 @@ def main():
         
         print(f"Episode {episode} finished in {steps} steps")
         episode_steps.append(steps)
+        total_rewards.append(episode_reward)
+        if (episode + 1) % 50 == 0:
+            success_rate = success_count / (episode + 1)
+
+            recent_rewards = total_rewards[-50:]
+            avg_reward = sum(recent_rewards) / len(recent_rewards)
+
+            print("\n--- Progress ---")
+            print("Episode:", episode + 1)
+            print("Success rate:", success_rate)
+            print("Avg reward (last 50):", avg_reward)
 
         agent.decay_epsilon()
+    print("\n=== TESTING PHASE ===")
+
+    agent.epsilon = 0  # disable exploration
+
+    test_success = 0
+    test_episodes = 50
+
+    for episode in range(test_episodes):
+        state = env.reset()
+
+        for t in range(80):
+            action = agent.choose_action(state)
+            state, reward, done = env.step(action)
+
+            if done:
+                test_success += 1
+                break   
+
+    test_rate = test_success / test_episodes
+    print("Test Success Rate:", test_rate)
 
     print("\nSteps per episode:")
     print(episode_steps)
