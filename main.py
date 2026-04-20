@@ -15,6 +15,7 @@ def build_parser():
     parser.add_argument("--density", type=float, default=0.2, help="Obstacle density [0-1].")
     parser.add_argument("--episodes", type=int, default=300, help="Training episodes.")
     parser.add_argument("--max-steps", type=int, default=80, help="Max steps per episode.")
+    parser.add_argument("--log-interval", type=int, default=50, help="Episode interval for progress logs.")
     parser.add_argument("--test-episodes", type=int, default=50, help="Evaluation episodes.")
     parser.add_argument("--seed", type=int, default=None, help="Random seed.")
     parser.add_argument(
@@ -52,7 +53,7 @@ def main():
         agent=agent,
         episodes=args.episodes,
         max_steps=args.max_steps,
-        log_interval=50,
+        log_interval=args.log_interval,
     )
 
     print("Training success rate:", f"{result.success_rate:.2f}")
