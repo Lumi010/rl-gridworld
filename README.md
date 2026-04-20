@@ -68,7 +68,7 @@ PowerShell shortcuts:
 .\run_demo.ps1
 ```
 
-## Sample Output
+## Sample Output. 
 
 ```text
 Starting training...
