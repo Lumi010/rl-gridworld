@@ -55,6 +55,15 @@ python main.py --episodes 300 --density 0.2
 python main.py --static-obstacles
 python main.py --show-policy
 python main.py --size 12 --episodes 500 --max-steps 120
+python main.py --save-q q_table.json
+python main.py --load-q q_table.json --episodes 0 --test-episodes 20
+```
+
+PowerShell shortcuts:
+
+```powershell
+.\run_train.ps1
+.\run_demo.ps1
 ```
 
 ## Sample Output
@@ -84,3 +93,12 @@ Test success rate: 0.52
 - Add visualization with matplotlib.
 - Save and load Q-table as JSON.
 - Compare Q-learning with SARSA or DQN.
+
+## Testing
+
+Optional smoke test (requires pytest):
+
+```bash
+python -m pip install pytest
+python -m pytest -q test_smoke.py
+```
