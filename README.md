@@ -54,7 +54,9 @@ Useful options:
 python main.py --episodes 300 --density 0.2
 python main.py --static-obstacles
 python main.py --show-policy
+python main.py --show-map
 python main.py --size 12 --episodes 500 --max-steps 120
+python main.py --alpha 0.02 --gamma 0.9 --epsilon 1.0 --epsilon-decay 0.995 --min-epsilon 0.1
 python main.py --save-q q_table.json
 python main.py --load-q q_table.json --episodes 0 --test-episodes 20
 ```
