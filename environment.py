@@ -122,6 +122,25 @@ class GridWorld:
                     line.append(".")
             print(" ".join(line))
 
+    def as_text_map(self):
+        """Return the current grid as multiline text."""
+        rows = []
+        for i in range(self.size):
+            line = []
+            for j in range(self.size):
+                if (i, j) == self.agent_pos:
+                    line.append("A")
+                elif (i, j) == (0, 0):
+                    line.append("S")
+                elif (i, j) == (self.size - 1, self.size - 1):
+                    line.append("G")
+                elif (i, j) in self.obstacles:
+                    line.append("X")
+                else:
+                    line.append(".")
+            rows.append(" ".join(line))
+        return "\n".join(rows)
+
     def get_distance(self, pos):
         goal = (self.size - 1, self.size - 1)
         return abs(pos[0] - goal[0]) + abs(pos[1] - goal[1])
