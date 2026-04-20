@@ -5,6 +5,7 @@ import argparse
 from agent import Agent
 from environment import GridWorld
 from metrics import summarize_training
+from qio import load_q_table, save_q_table
 from trainer import evaluate_agent, train_agent
 
 
@@ -26,6 +27,8 @@ def build_parser():
         action="store_true",
         help="Print best-known policy map at the end of training.",
     )
+    parser.add_argument("--save-q", type=str, default="", help="Path to save learned Q-table.")
+    parser.add_argument("--load-q", type=str, default="", help="Path to load existing Q-table.")
     return parser
 
 
@@ -39,6 +42,9 @@ def main():
         dynamic_obstacles=not args.static_obstacles,
     )
     agent = Agent()
+    if args.load_q:
+        agent.q_table = load_q_table(args.load_q)
+        print(f"Loaded Q-table from: {args.load_q}")
 
     print("Starting training...")
     result = train_agent(
@@ -62,6 +68,9 @@ def main():
         max_steps=args.max_steps,
     )
     print("Test success rate:", f"{test_rate:.2f}")
+    if args.save_q:
+        save_q_table(agent.q_table, args.save_q)
+        print(f"Saved Q-table to: {args.save_q}")
 
     if args.show_policy:
         print("\nPolicy map (^ v < >):")
