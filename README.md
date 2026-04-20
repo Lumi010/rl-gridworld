@@ -80,27 +80,3 @@ Training success rate: 0.46
 Starting evaluation...
 Test success rate: 0.52
 ```
-
-## Viva Talking Points
-
-- Why Q-learning is suitable here.
-- Why epsilon-greedy exploration is used.
-- How Bellman update improves Q-values over episodes.
-- Why dynamic obstacles make the task harder.
-- How reward shaping improves learning speed.
-
-## Future Work
-
-- Add obstacles with directional velocity instead of random walk.
-- Add visualization with matplotlib.
-- Save and load Q-table as JSON.
-- Compare Q-learning with SARSA or DQN.
-
-## Testing
-
-Optional smoke test (requires pytest):
-
-```bash
-python -m pip install pytest
-python -m pytest -q test_smoke.py
-```
