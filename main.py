@@ -34,6 +34,11 @@ def build_parser():
         action="store_true",
         help="Print best-known policy map at the end of training.",
     )
+    parser.add_argument(
+        "--show-map",
+        action="store_true",
+        help="Print environment map before training.",
+    )
     parser.add_argument("--save-q", type=str, default="", help="Path to save learned Q-table.")
     parser.add_argument("--load-q", type=str, default="", help="Path to load existing Q-table.")
     return parser
@@ -50,6 +55,10 @@ def main():
         seed=args.seed,
         dynamic_obstacles=not args.static_obstacles,
     )
+    if args.show_map:
+        print("Initial map:")
+        print(env.as_text_map())
+        print()
     agent = Agent(
         alpha=args.alpha,
         gamma=args.gamma,
