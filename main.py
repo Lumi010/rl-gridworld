@@ -4,6 +4,7 @@ import argparse
 
 from agent import Agent
 from environment import GridWorld
+from metrics import summarize_training
 from trainer import evaluate_agent, train_agent
 
 
@@ -49,6 +50,10 @@ def main():
     )
 
     print("Training success rate:", f"{result.success_rate:.2f}")
+    summary = summarize_training(result.rewards, result.steps)
+    print("Average episode reward:", f"{summary['avg_reward']:.2f}")
+    print("Best episode reward:", f"{summary['best_reward']:.2f}")
+    print("Average episode steps:", f"{summary['avg_steps']:.2f}")
     print("Starting evaluation...")
     test_rate = evaluate_agent(
         env=env,
