@@ -1,6 +1,7 @@
 """Entry point for the RL GridWorld project."""
 
 import argparse
+import random
 
 from agent import Agent
 from environment import GridWorld
@@ -40,6 +41,8 @@ def build_parser():
 
 def main():
     args = build_parser().parse_args()
+    if args.seed is not None:
+        random.seed(args.seed)
 
     env = GridWorld(
         size=args.size,
