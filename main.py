@@ -18,6 +18,11 @@ def build_parser():
     parser.add_argument("--log-interval", type=int, default=50, help="Episode interval for progress logs.")
     parser.add_argument("--test-episodes", type=int, default=50, help="Evaluation episodes.")
     parser.add_argument("--seed", type=int, default=None, help="Random seed.")
+    parser.add_argument("--alpha", type=float, default=0.02, help="Learning rate.")
+    parser.add_argument("--gamma", type=float, default=0.9, help="Discount factor.")
+    parser.add_argument("--epsilon", type=float, default=1.0, help="Initial exploration rate.")
+    parser.add_argument("--epsilon-decay", type=float, default=0.995, help="Epsilon decay per episode.")
+    parser.add_argument("--min-epsilon", type=float, default=0.1, help="Lower bound for epsilon.")
     parser.add_argument(
         "--static-obstacles",
         action="store_true",
@@ -42,7 +47,13 @@ def main():
         seed=args.seed,
         dynamic_obstacles=not args.static_obstacles,
     )
-    agent = Agent()
+    agent = Agent(
+        alpha=args.alpha,
+        gamma=args.gamma,
+        epsilon=args.epsilon,
+        decay=args.epsilon_decay,
+        min_epsilon=args.min_epsilon,
+    )
     if args.load_q:
         agent.q_table = load_q_table(args.load_q)
         print(f"Loaded Q-table from: {args.load_q}")
