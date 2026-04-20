@@ -1,0 +1,2 @@
+# Standard library is enough for running the project.
+# This file is kept for future extensions and setup consistency.
