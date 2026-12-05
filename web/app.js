@@ -86,6 +86,8 @@ function fillSettings() {
 }
 
 function readSettings() {
+  const advanced = $("advanced");
+  if (advanced.querySelector(":invalid")) advanced.open = true;
   if (!$("settings").reportValidity()) throw new Error("Check the highlighted settings.");
   const values = options.map(id => $(id).valueAsNumber);
   const [aStep,aHazard,bStep,bHazard,slip,episodes,seed] = values;
@@ -140,7 +142,7 @@ function drawMap(agent) {
   for (let i=0;i<SIZE;i++) {
     const [x,y]=point(i);
     const role=roleAt(i,resultGrid);
-    ctx.fillStyle = {wall:"#373d37",hazard:"#efcf78",start:"#d9e6cc",goal:"#e3d9f0"}[role] ?? "#f7f2e5";
+    ctx.fillStyle = {wall:"#424941",hazard:"#ecd080",start:"#d8ead1",goal:"#e6dcf1"}[role] ?? "#f8faf6";
     ctx.fillRect(x-size/2+1,y-size/2+1,size-2,size-2);
     if (role === "start" || role === "goal") {
       ctx.fillStyle = "#26342d";ctx.font = `600 ${Math.max(9,size*.42)}px sans-serif`;

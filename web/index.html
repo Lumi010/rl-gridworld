@@ -11,11 +11,10 @@
 </head>
 <body>
 <main>
-<header class="masthead"><div class="brand"><img src="./grid.svg" width="32" height="32" alt=""><span>GridWorld</span></div><a href="https://github.com/Lumi010/rl-gridworld">View source</a></header>
-<div class="intro"><h1>Reward Lab</h1><p>Would you take the shortcut? Change what each agent pays to cross a hazard and see which route it learns.</p></div>
+<header class="masthead"><div><h1>GridWorld Reward Lab</h1><p>Same maze, different rewards. See which route each agent learns.</p></div><a href="https://github.com/Lumi010/rl-gridworld">GitHub</a></header>
 <section class="lab" aria-label="Experiment setup">
   <div class="editor">
-    <div class="section-head"><h2>Maze</h2><button type="button" class="outline" id="reset">Load example</button></div>
+    <div class="editor-bar">
     <div id="tools" class="tools" role="group" aria-label="Maze drawing tools">
       <button type="button" data-tool="walls" aria-pressed="true"><i class="wall"></i>Wall</button>
       <button type="button" data-tool="hazards" aria-pressed="false"><i class="hazard"></i>Hazard</button>
@@ -23,10 +22,11 @@
       <button type="button" data-tool="goal" aria-pressed="false"><i class="goal"></i>Goal</button>
       <button type="button" data-tool="erase" aria-pressed="false">Erase</button>
     </div>
+    <div class="editor-actions"><button class="outline" type="button" id="undo" disabled>Undo</button><button type="button" class="outline" id="reset">Reset maze</button></div>
+    </div>
     <div id="maze" class="maze" role="group" aria-label="Editable twelve by eight maze"></div>
-    <div class="maze-foot"><span>Pick a tool, then choose a tile. Arrow keys navigate the maze.</span><button class="outline" type="button" id="undo" disabled>Undo</button></div>
   </div>
-  <form id="settings" class="settings">
+  <form id="settings" class="settings" novalidate>
     <h2>Rewards</h2>
     <table class="reward-table">
       <thead><tr><th scope="col">Cost</th><th scope="col" class="agent-a">Agent A</th><th scope="col" class="agent-b">Agent B</th></tr></thead>
@@ -36,14 +36,19 @@
       </tbody>
     </table>
     <p class="hint">Goal <b>+18</b>. Step and hazard costs subtract points.</p>
+    <details id="advanced" class="advanced">
+    <summary>Advanced</summary>
     <div class="common">
       <label for="slip">Slip chance (%)</label><input id="slip" type="number" min="0" max="35" step="1" required>
       <label for="episodes">Training episodes</label><input id="episodes" type="number" min="200" max="6000" step="1" required>
       <label for="seed">Random seed</label><input id="seed" type="number" min="0" max="2147483647" step="1" required>
     </div>
     <p class="hint">Slip can send a move sideways.</p>
-    <button type="submit" class="primary" id="train">Train and compare</button>
-    <button type="button" class="outline share" id="share">Copy experiment link</button>
+    </details>
+    <div class="form-actions">
+      <button type="submit" class="primary" id="train">Train and compare</button>
+      <button type="button" class="outline" id="share" aria-label="Copy experiment link">Copy link</button>
+    </div>
     <input id="share-link" type="url" aria-label="Link to this experiment" readonly hidden>
   </form>
 </section>
