@@ -2,7 +2,7 @@ import {WIDTH,HEIGHT,SIZE,example,shareCode,readShare,validate} from "./grid.js"
 
 const $ = id => document.getElementById(id);
 const options = ["a-step","a-hazard","b-step","b-hazard","slip","episodes","seed"];
-const colors = {a:"#14674e",b:"#345588"};
+const colors = {a:"#503980",b:"#9c3f28"};
 let setup = example();
 let tool = "walls", history = [];
 let worker, result, resultGrid, revision = 0;
@@ -140,7 +140,7 @@ function drawMap(agent) {
   for (let i=0;i<SIZE;i++) {
     const [x,y]=point(i);
     const role=roleAt(i,resultGrid);
-    ctx.fillStyle = {wall:"#3a483f",hazard:"#f4d77a",start:"#c6e6c7",goal:"#c9d6ef"}[role] ?? "#fbfcf2";
+    ctx.fillStyle = {wall:"#373d37",hazard:"#efcf78",start:"#d9e6cc",goal:"#e3d9f0"}[role] ?? "#f7f2e5";
     ctx.fillRect(x-size/2+1,y-size/2+1,size-2,size-2);
     if (role === "start" || role === "goal") {
       ctx.fillStyle = "#26342d";ctx.font = `600 ${Math.max(9,size*.42)}px sans-serif`;
@@ -150,12 +150,14 @@ function drawMap(agent) {
   const path = result[agent].replay.path;
   const end = Math.min(path.length-1,frame);
   ctx.strokeStyle=colors[agent];ctx.lineWidth=Math.max(2,size*.12);ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.setLineDash(agent === "b" ? [size*.24,size*.17] : []);
   ctx.beginPath();
   for(let i=0;i<=end;i++){
     const [x,y]=point(path[i]);
     if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);
   }
   ctx.stroke();
+  ctx.setLineDash([]);
   const [x,y]=point(path[end]);
   ctx.fillStyle=colors[agent];ctx.beginPath();ctx.arc(x,y,size*.16,0,Math.PI*2);ctx.fill();
 }
@@ -207,9 +209,8 @@ function showResult(data,input) {
     metric(scores,"Steps per success",metrics.steps?.toFixed(1) ?? "—");
     metric(scores,"Hazard visits / run",metrics.hazards.toFixed(1));
   }
-  const a=result.a.metrics,b=result.b.metrics;
-  $("comparison").textContent = `Agent A: ${a.hazards.toFixed(1)} hazard visits per run. Agent B: ${b.hazards.toFixed(1)}. Steps are averaged over successful runs; hazard visits include every run.`;
-  $("curve-note").textContent = "Agent A is solid green. Agent B is dashed blue. Lines may overlap when their success rates match.";
+  $("comparison").textContent = "Steps are averaged over successful runs. Hazard visits include every run.";
+  $("curve-note").textContent = "Agent A is solid violet. Agent B is dashed rust. Matching scores overlap.";
   $("status").textContent = "Comparison complete. Change one setting and train again to test its effect.";
   drawResults();
 }

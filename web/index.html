@@ -11,8 +11,8 @@
 </head>
 <body>
 <main>
-<header class="masthead"><div class="brand"><img src="./grid.svg" width="38" height="38" alt=""><span>GridWorld</span></div><a href="https://github.com/Lumi010/rl-gridworld">Source on GitHub</a></header>
-<div class="intro"><h1>Reward Lab</h1><p>Give two agents the same maze and different rewards. See which route each one learns.</p></div>
+<header class="masthead"><div class="brand"><img src="./grid.svg" width="32" height="32" alt=""><span>GridWorld</span></div><a href="https://github.com/Lumi010/rl-gridworld">View source</a></header>
+<div class="intro"><h1>Reward Lab</h1><p>Would you take the shortcut? Change what each agent pays to cross a hazard and see which route it learns.</p></div>
 <section class="lab" aria-label="Experiment setup">
   <div class="editor">
     <div class="section-head"><h2>Maze</h2><button type="button" class="outline" id="reset">Load example</button></div>
@@ -35,13 +35,13 @@
         <tr><th scope="row">On hazard</th><td><input id="a-hazard" aria-label="Agent A hazard cost" type="number" min="0" max="25" step="0.1" required></td><td><input id="b-hazard" aria-label="Agent B hazard cost" type="number" min="0" max="25" step="0.1" required></td></tr>
       </tbody>
     </table>
-    <p class="hint">Reaching the goal adds 18 points. Costs subtract points. Hazards are passable.</p>
+    <p class="hint">Goal <b>+18</b>. Step and hazard costs subtract points.</p>
     <div class="common">
       <label for="slip">Slip chance (%)</label><input id="slip" type="number" min="0" max="35" step="1" required>
       <label for="episodes">Training episodes</label><input id="episodes" type="number" min="200" max="6000" step="1" required>
       <label for="seed">Random seed</label><input id="seed" type="number" min="0" max="2147483647" step="1" required>
     </div>
-    <p class="hint">Slip can turn a move sideways. Both agents start training without a learned policy.</p>
+    <p class="hint">Slip can send a move sideways.</p>
     <button type="submit" class="primary" id="train">Train and compare</button>
     <button type="button" class="outline share" id="share">Copy experiment link</button>
     <input id="share-link" type="url" aria-label="Link to this experiment" readonly hidden>
@@ -49,7 +49,7 @@
 </section>
 <p id="status" role="status">Preparing the experiment…</p>
 <section id="results" class="results" aria-label="Comparison results" hidden>
-  <div class="section-head"><div><h2>Results</h2><p class="hint">100 evaluation runs per agent, with learning and exploration off.</p></div><button class="outline" type="button" id="play">Play routes</button></div>
+  <div class="section-head"><div><h2>Learned routes</h2><p class="hint">One route shown per agent. Scores below use 100 test runs.</p></div><button class="outline" type="button" id="play">Play routes</button></div>
   <div class="panes">
     <article class="agent-pane"><h3 class="agent-a">Agent A</h3><canvas id="map-a" role="img" aria-label="Agent A evaluation route"></canvas><dl id="scores-a"></dl></article>
     <article class="agent-pane"><h3 class="agent-b">Agent B</h3><canvas id="map-b" role="img" aria-label="Agent B evaluation route"></canvas><dl id="scores-b"></dl></article>
@@ -57,7 +57,7 @@
   <p id="comparison" class="summary"></p>
   <details><summary>Learning curve and test method</summary><div class="curve"><canvas id="curve" role="img" aria-label="Goal reach rates during training for both agents"></canvas></div><p id="curve-note" class="hint"></p><p class="hint">The chart uses 30 evaluation runs per checkpoint. Final scores use 100 runs with a separate seed stream. The agents train and test on the same maze.</p></details>
 </section>
-<footer><a href="https://github.com/Lumi010/rl-gridworld">Original Python project and browser source</a></footer>
+<footer><a href="https://github.com/Lumi010/rl-gridworld/blob/main/docs/lesson.md">Classroom exercise</a><a href="https://github.com/Lumi010/rl-gridworld/tree/main/legacy/python">Original Python version</a></footer>
 </main>
 </body>
 </html>
