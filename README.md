@@ -1,82 +1,44 @@
-# RL GridWorld
+# GridWorld Reward Lab
 
-A Python Q-learning project where an agent learns to navigate a grid from `S` (start) to `G` (goal) while avoiding obstacles.
+Draw a maze. Give two Q-learning agents different rewards. Compare the routes they learn under the same test conditions.
 
-The project supports both:
-- Static obstacles (same map during episode)
-- Dynamic obstacles (obstacles can move during episode)
+[Open the browser lab](https://lumi010.github.io/rl-gridworld/) · [Classroom experiment](docs/lesson.md)
 
-## Why This Project Is Useful
+![GridWorld Reward Lab showing the editor and side-by-side routes](reward-lab.png)
 
-- Demonstrates core reinforcement learning concepts using tabular Q-learning.
-- Uses a custom environment and reward shaping logic.
-- Includes training and evaluation phases.
-- Keeps implementation simple enough for semester viva discussion.
+## Try it in class or on your own
 
-## Project Structure
+1. **Load the example** and predict which agent crosses the yellow hazard tiles.
+2. **Train and compare.** Agent A pays 0.2 extra points per hazard visit. Agent B pays 10. Both pay one point per step and gain 18 points at the goal.
+3. **Play routes.** With the shipped seed, both agents reach the goal every time. A takes 9 steps and visits 3 hazards. B takes 11 steps and avoids all hazards.
+4. **Change one variable and run it again.** Draw your own maze, move the goal, raise the step cost, or introduce sideways slips. Use **Copy experiment link** to send the exact layout, settings, and seed to someone else.
 
-- `main.py`: CLI entry point and run flow.
-- `environment.py`: GridWorld environment, map generation, state and reward logic.
-- `agent.py`: Q-table, epsilon-greedy action selection, Bellman update.
-- `trainer.py`: training loop and testing loop helpers.
-- `config.py`: shared constants for actions and rewards.
+The lab runs training in a browser worker. The shared link contains the setup and recreates the results when opened. It requires no account or upload.
 
-## State Representation
+## What is being compared?
 
-Each state includes:
-- Agent position: `row`, `col`
-- Blocked directions: up/down/left/right (0 or 1)
-- Manhattan distance to goal
-- Two-step obstacle awareness in four directions
+| Part | How it works |
+|---|---|
+| **State and actions** | The agent knows its grid position and chooses an intended move in one of four directions. |
+| **Reward** | Every turn costs points. Landing on a hazard adds its cost, and reaching the goal adds 18 points. Walls keep the agent in its current tile. |
+| **Learning** | Independent Q-tables start at zero. Each update uses learning rate 0.25 and discount 0.94. Exploration decays toward 6%. A fraction of training episodes start from other clear cells. |
+| **Slip** | At the selected rate, a move goes left or right of its intended direction. The two arms use the same evaluation noise streams. |
+| **Evaluation** | Greedy evaluation starts at the same marked start on the same maze. Final metrics use 100 seeded trials per policy, with up to 80 turns. The learning curve uses a separate stream of 30 trials per checkpoint. |
+| **Metrics** | Goal count, average steps among successful trials, and average hazard visits across all trials. The animated path is one example rollout. |
 
-This gives the agent local navigation context instead of using only raw position.
+With zero slip, a trained policy usually gives the same answer on repeated evaluations. The 100 trials represent repeated simulations on one map. To study generalisation, train and test on different mazes in a larger benchmark. This lab focuses on the effect of reward design in the maze you build.
 
-## Reward Design
+## Run from source
 
-- Goal reached: `+10`
-- Obstacle collision: `-10`
-- Wall hit: `-2`
-- Move closer to goal: `-0.5`
-- Move farther from goal: `-1.5`
-- Same distance: `-1.0`
-
-## Run
-
-From project folder:
-
-```bash
-python main.py
+```sh
+node serve.mjs
+node --test
 ```
 
-Useful options:
+Use Node.js 20 or later and open [the local lab](http://127.0.0.1:8780/). There is no dependency install or build step. Any static server can serve `web/`; use HTTP to enable browser modules and workers.
 
-```bash
-python main.py --episodes 300 --density 0.2
-python main.py --static-obstacles
-python main.py --show-policy
-python main.py --show-map
-python main.py --size 12 --episodes 500 --max-steps 120
-python main.py --alpha 0.02 --gamma 0.9 --epsilon 1.0 --epsilon-decay 0.995 --min-epsilon 0.1
-python main.py --save-q q_table.json
-python main.py --load-q q_table.json --episodes 0 --test-episodes 20
-```
-
-PowerShell shortcuts:
-
-```powershell
-.\run_train.ps1
-.\run_demo.ps1
-```
-
-## Sample Output. 
-
-```text
-Starting training...
-Episode 50/300
-Success rate: 0.28
-Avg reward (50 ep): -41.74
-
-Training success rate: 0.46
-Starting evaluation...
-Test success rate: 0.52
-```
+- `web/grid.js` contains the environment, learner, seeded evaluation, and share format.
+- `web/worker.js` runs experiments away from the UI thread.
+- `web/app.js` contains the keyboard-accessible maze editor, replay, and chart.
+- `test/` checks route outcomes, deterministic comparisons, and share validation.
+- The original Python terminal project is available in [legacy/python](legacy/python/README.md).
