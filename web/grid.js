@@ -137,12 +137,12 @@ function fit(world,reward,episodes,seed,progress) {
   const noise = rng(seed^0x824ac);
   const sample = rng(seed^0xab9428);
   const every = Math.ceil(episodes/SNAPSHOTS);
-  const history = [];
+  const history = [{episode:0,...evaluation(q,world,reward,30,seed^0x53038)}];
   for (let i=1;i<=episodes;i++) {
     const start = sample() < .27 ? world.trainingStarts[Math.floor(sample()*world.trainingStarts.length)] : world.start;
     const epsilon = Math.max(.06,.95*Math.pow(1-i/episodes,2));
     run(q,{...world,start},reward,random,noise,epsilon,true);
-    if (i % every === 0 || i === episodes) {
+    if ((i <= 100 && i % 25 === 0) || i % every === 0 || i === episodes) {
       history.push({episode:i,...evaluation(q,world,reward,30,seed^0x53038)});
       progress?.(i);
     }

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Build a maze, change rewards, and watch two Q-learning agents learn different routes.">
+<title>GridWorld Reward Lab</title>
+<link rel="icon" href="./grid.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<main>
+<header class="masthead"><div class="brand"><img src="./grid.svg" width="38" height="38" alt=""><span>GridWorld</span></div><a href="https://github.com/Lumi010/rl-gridworld">Source on GitHub</a></header>
+<div class="intro"><h1>Reward Lab</h1><p>Give two agents the same maze and different rewards. See which route each one learns.</p></div>
+<section class="lab" aria-label="Experiment setup">
+  <div class="editor">
+    <div class="section-head"><h2>Maze</h2><button type="button" class="outline" id="reset">Load example</button></div>
+    <div id="tools" class="tools" role="group" aria-label="Maze drawing tools">
+      <button type="button" data-tool="walls" aria-pressed="true"><i class="wall"></i>Wall</button>
+      <button type="button" data-tool="hazards" aria-pressed="false"><i class="hazard"></i>Hazard</button>
+      <button type="button" data-tool="start" aria-pressed="false"><i class="start"></i>Start</button>
+      <button type="button" data-tool="goal" aria-pressed="false"><i class="goal"></i>Goal</button>
+      <button type="button" data-tool="erase" aria-pressed="false">Erase</button>
+    </div>
+    <div id="maze" class="maze" role="group" aria-label="Editable twelve by eight maze"></div>
+    <div class="maze-foot"><span>Pick a tool, then choose a tile. Arrow keys navigate the maze.</span><button class="outline" type="button" id="undo" disabled>Undo</button></div>
+  </div>
+  <form id="settings" class="settings">
+    <h2>Rewards</h2>
+    <table class="reward-table">
+      <thead><tr><th scope="col">Cost</th><th scope="col" class="agent-a">Agent A</th><th scope="col" class="agent-b">Agent B</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Each step</th><td><input id="a-step" aria-label="Agent A step cost" type="number" min="0.1" max="4" step="0.1" required></td><td><input id="b-step" aria-label="Agent B step cost" type="number" min="0.1" max="4" step="0.1" required></td></tr>
+        <tr><th scope="row">On hazard</th><td><input id="a-hazard" aria-label="Agent A hazard cost" type="number" min="0" max="25" step="0.1" required></td><td><input id="b-hazard" aria-label="Agent B hazard cost" type="number" min="0" max="25" step="0.1" required></td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Reaching the goal adds 18 points. Costs subtract points. Hazards are passable.</p>
+    <div class="common">
+      <label for="slip">Slip chance (%)</label><input id="slip" type="number" min="0" max="35" step="1" required>
+      <label for="episodes">Training episodes</label><input id="episodes" type="number" min="200" max="6000" step="1" required>
+      <label for="seed">Random seed</label><input id="seed" type="number" min="0" max="2147483647" step="1" required>
+    </div>
+    <p class="hint">Slip can turn a move sideways. Both agents start training without a learned policy.</p>
+    <button type="submit" class="primary" id="train">Train and compare</button>
+    <button type="button" class="outline share" id="share">Copy experiment link</button>
+    <input id="share-link" type="url" aria-label="Link to this experiment" readonly hidden>
+  </form>
+</section>
+<p id="status" role="status">Preparing the experiment…</p>
+<section id="results" class="results" aria-label="Comparison results" hidden>
+  <div class="section-head"><div><h2>Results</h2><p class="hint">100 evaluation runs per agent, with learning and exploration off.</p></div><button class="outline" type="button" id="play">Play routes</button></div>
+  <div class="panes">
+    <article class="agent-pane"><h3 class="agent-a">Agent A</h3><canvas id="map-a" role="img" aria-label="Agent A evaluation route"></canvas><dl id="scores-a"></dl></article>
+    <article class="agent-pane"><h3 class="agent-b">Agent B</h3><canvas id="map-b" role="img" aria-label="Agent B evaluation route"></canvas><dl id="scores-b"></dl></article>
+  </div>
+  <p id="comparison" class="summary"></p>
+  <details><summary>Learning curve and test method</summary><div class="curve"><canvas id="curve" role="img" aria-label="Goal reach rates during training for both agents"></canvas></div><p id="curve-note" class="hint"></p><p class="hint">The chart uses 30 evaluation runs per checkpoint. Final scores use 100 runs with a separate seed stream. The agents train and test on the same maze.</p></details>
+</section>
+<footer><a href="https://github.com/Lumi010/rl-gridworld">Original Python project and browser source</a></footer>
+</main>
+</body>
+</html>
