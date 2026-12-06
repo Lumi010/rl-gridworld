@@ -2,7 +2,9 @@
 
 Draw a maze. Give two Q-learning agents different rewards. Compare the routes they learn under the same test conditions.
 
-[Open the browser lab](https://lumi010.github.io/rl-gridworld/) · [Classroom experiment](docs/lesson.md)
+I started with a maze in Python to learn reinforcement learning. In the browser version, you can see whether a bigger penalty makes an agent take a longer route. Draw your own maze, compare two agents, and share the setup. Open **How it learns** for a short RL introduction and a worked Q-value update.
+
+[Open the browser lab](https://lumi010.github.io/rl-gridworld/) · [Original Python code](legacy/python) · [Classroom experiment](docs/lesson.md)
 
 ![GridWorld Reward Lab showing the editor and side-by-side routes](reward-lab.png)
 
@@ -15,15 +17,23 @@ Draw a maze. Give two Q-learning agents different rewards. Compare the routes th
 
 The lab runs training in a browser worker. The shared link contains the setup and recreates the results when opened. It requires no account or upload.
 
+## Tune an experiment
+
+Open **Advanced settings** to change either agent's learning rate, discount, exploration, or random training starts. The goal bonus, step limit, number of final tests, and training and test slip are shared. Leave test slip blank to evaluate with the same slip as training, or enter a value to test a different level of noise on the same maze.
+
+Try **Copy Agent A to Agent B**, then set Agent B's learning rate to zero and run the comparison again. Both agents see the same rewards. A updates its Q-table and B keeps its initial values. The results show what that difference does on this maze. For a second experiment, restore B's learning rate and change only its discount. The comparison records the settings used, and the share link keeps the advanced controls.
+
+Exploration starts with the entered setting as the top of a quadratic decay and stays at or above the floor. Set the two values equal to use a constant chance of random action. Random starts apply only during training. Every test starts at the marked start.
+
 ## What is being compared?
 
 | Part | How it works |
 |---|---|
 | **State and actions** | The agent knows its grid position and chooses an intended move in one of four directions. |
-| **Reward** | Every turn costs points. Landing on a hazard adds its cost, and reaching the goal adds 18 points. Walls keep the agent in its current tile. |
-| **Learning** | Independent Q-tables start at zero. Each update uses learning rate 0.25 and discount 0.94. Exploration decays toward 6%. A fraction of training episodes start from other clear cells. |
-| **Slip** | At the selected rate, a move goes left or right of its intended direction. The two arms use the same evaluation noise streams. |
-| **Evaluation** | Greedy evaluation starts at the same marked start on the same maze. Final metrics use 100 seeded trials per policy, with up to 80 turns. The learning curve uses a separate stream of 30 trials per checkpoint. |
+| **Reward** | Every turn costs points. Landing on a hazard adds its cost, and reaching the goal adds the chosen bonus, 18 by default. Walls keep the agent in its current tile. |
+| **Learning** | Independent Q-tables start at zero. The default learning rate is 0.25 and the default discount is 0.94. Exploration decays toward 6%. |
+| **Slip** | At the selected rate, a move goes left or right of its intended direction. The two arms share the same evaluation noise streams. |
+| **Evaluation** | Greedy evaluation starts at the same marked start on the same maze. The default final test uses 100 seeded trials per policy, with up to 80 turns per trial. The learning curve uses a separate stream of 30 trials per checkpoint. |
 | **Metrics** | Goal count, average steps among successful trials, and average hazard visits across all trials. The animated path is one example rollout. |
 
 With zero slip, a trained policy usually gives the same answer on repeated evaluations. The 100 trials represent repeated simulations on one map. To study generalisation, train and test on different mazes in a larger benchmark. This lab focuses on the effect of reward design in the maze you build.

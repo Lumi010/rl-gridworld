@@ -22,4 +22,8 @@ Increase the slip chance to 20% and run the comparison again. Watch whether the 
 
 Draw a maze with two plausible routes. Predict each policy's behaviour, copy the experiment link, and send it to a classmate. Ask them to identify which reward changes would make the safer route worth taking.
 
+## Optional experiment
+
+Open **Advanced settings** and copy Agent A to Agent B. Give B a learning rate of zero. Keep rewards and test conditions matched. Compare the learning curves and explain why B can occasionally reach the goal even with a frozen Q-table. When actions have equal value, the greedy policy breaks ties at random.
+
 A reward specifies which outcomes get credit. An agent optimises the scores it receives. Human priorities such as avoiding a hazard need to appear in those scores or in a separate constraint.

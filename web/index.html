@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Build a maze, change rewards, and watch two Q-learning agents learn different routes.">
+<meta name="description" content="Build a maze, tune two Q-learning agents, and compare their routes.">
 <title>GridWorld Reward Lab</title>
 <link rel="icon" href="./grid.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
@@ -11,8 +11,18 @@
 </head>
 <body>
 <main>
-<header class="masthead"><div><h1>GridWorld Reward Lab</h1><p>Same maze, different rewards. See which route each agent learns.</p></div><a href="https://github.com/Lumi010/rl-gridworld">GitHub</a></header>
-<section class="lab" aria-label="Experiment setup">
+<header class="masthead">
+  <div>
+    <h1>GridWorld Reward Lab</h1>
+    <p>Train two Q-learning agents on the same maze and compare their routes.</p>
+  </div>
+  <div class="masthead-actions">
+    <button type="button" id="read-guide" class="text-button">How it learns</button>
+    <a href="https://github.com/Lumi010/rl-gridworld">GitHub</a>
+  </div>
+</header>
+<form id="settings" novalidate aria-label="Experiment setup">
+<div class="lab">
   <div class="editor">
     <div class="editor-bar">
     <div id="tools" class="tools" role="group" aria-label="Maze drawing tools">
@@ -22,11 +32,11 @@
       <button type="button" data-tool="goal" aria-pressed="false"><i class="goal"></i>Goal</button>
       <button type="button" data-tool="erase" aria-pressed="false">Erase</button>
     </div>
-    <div class="editor-actions"><button class="outline" type="button" id="undo" disabled>Undo</button><button type="button" class="outline" id="reset">Reset maze</button></div>
+    <div class="editor-actions"><button class="outline" type="button" id="undo" disabled>Undo</button><button type="button" class="outline" id="reset">Load example</button></div>
     </div>
     <div id="maze" class="maze" role="group" aria-label="Editable twelve by eight maze"></div>
   </div>
-  <form id="settings" class="settings" novalidate>
+  <div class="settings">
     <h2>Rewards</h2>
     <table class="reward-table">
       <thead><tr><th scope="col">Cost</th><th scope="col" class="agent-a">Agent A</th><th scope="col" class="agent-b">Agent B</th></tr></thead>
@@ -35,34 +45,88 @@
         <tr><th scope="row">On hazard</th><td><input id="a-hazard" aria-label="Agent A hazard cost" type="number" min="0" max="25" step="0.1" required></td><td><input id="b-hazard" aria-label="Agent B hazard cost" type="number" min="0" max="25" step="0.1" required></td></tr>
       </tbody>
     </table>
-    <p class="hint">Goal <b>+18</b>. Step and hazard costs subtract points.</p>
+    <p class="hint">Goal <b id="goal-value">+18</b>. Step and hazard costs subtract points.</p>
+  </div>
+</div>
     <details id="advanced" class="advanced">
-    <summary>Advanced</summary>
-    <div class="common">
-      <label for="slip">Slip chance (%)</label><input id="slip" type="number" min="0" max="35" step="1" required>
-      <label for="episodes">Training episodes</label><input id="episodes" type="number" min="200" max="6000" step="1" required>
-      <label for="seed">Random seed</label><input id="seed" type="number" min="0" max="2147483647" step="1" required>
-    </div>
-    <p class="hint">Slip can send a move sideways.</p>
+      <summary>Advanced settings</summary>
+      <div class="advanced-fields">
+      <section aria-labelledby="learning-heading">
+      <h3 id="learning-heading">Learning</h3>
+      <table class="reward-table tuning-table">
+        <thead><tr><th scope="col">Setting</th><th scope="col" class="agent-a">Agent A</th><th scope="col" class="agent-b">Agent B</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Learning rate</th><td><input id="a-rate" aria-label="Agent A learning rate" type="number" min="0" max="1" step="any" required></td><td><input id="b-rate" aria-label="Agent B learning rate" type="number" min="0" max="1" step="any" required></td></tr>
+          <tr><th scope="row">Discount</th><td><input id="a-discount" aria-label="Agent A discount" type="number" min="0" max="1" step="any" required></td><td><input id="b-discount" aria-label="Agent B discount" type="number" min="0" max="1" step="any" required></td></tr>
+          <tr><th scope="row">Start exploration (%)</th><td><input id="a-exploration-start" aria-label="Agent A starting exploration percent" type="number" min="0" max="100" step="any" required></td><td><input id="b-exploration-start" aria-label="Agent B starting exploration percent" type="number" min="0" max="100" step="any" required></td></tr>
+          <tr><th scope="row">Exploration floor (%)</th><td><input id="a-exploration-floor" aria-label="Agent A exploration floor percent" type="number" min="0" max="100" step="any" required></td><td><input id="b-exploration-floor" aria-label="Agent B exploration floor percent" type="number" min="0" max="100" step="any" required></td></tr>
+          <tr><th scope="row">Random starts (%)</th><td><input id="a-random-start" aria-label="Agent A random starts percent" type="number" min="0" max="100" step="any" required></td><td><input id="b-random-start" aria-label="Agent B random starts percent" type="number" min="0" max="100" step="any" required></td></tr>
+        </tbody>
+      </table>
+      <p class="hint">Learning rate controls update size. Discount controls how much later rewards count. Set exploration start and floor equal for a constant chance of a random move.</p>
+      <button type="button" class="outline" id="match-agents">Copy Agent A to Agent B</button>
+      </section>
+      <section aria-labelledby="protocol-heading">
+      <h3 id="protocol-heading">Shared training and tests</h3>
+      <div class="common">
+        <label for="episodes">Training episodes</label><input id="episodes" type="number" min="200" max="6000" step="1" required>
+        <label for="seed">Random seed</label><input id="seed" type="number" min="0" max="2147483647" step="1" required>
+        <label for="goal-bonus">Goal bonus</label><input id="goal-bonus" type="number" min="0" max="100" step="any" required>
+        <label for="max-steps">Steps per run</label><input id="max-steps" type="number" min="10" max="200" step="1" required>
+        <label for="slip">Training slip (%)</label><input id="slip" type="number" min="0" max="35" step="any" required>
+        <label for="test-slip">Test slip (%)</label><input id="test-slip" type="number" min="0" max="35" step="any" placeholder="Same" aria-describedby="slip-help">
+        <label for="test-trials">Final test runs</label><input id="test-trials" type="number" min="10" max="500" step="1" required>
+      </div>
+      <p class="hint" id="slip-help">Slip can send a move sideways. Leave test slip blank to use training slip.</p>
+      </section>
+      </div>
     </details>
     <div class="form-actions">
       <button type="submit" class="primary" id="train">Train and compare</button>
       <button type="button" class="outline" id="share" aria-label="Copy experiment link">Copy link</button>
     </div>
     <input id="share-link" type="url" aria-label="Link to this experiment" readonly hidden>
-  </form>
-</section>
+</form>
 <p id="status" role="status">Preparing the experiment…</p>
 <section id="results" class="results" aria-label="Comparison results" hidden>
-  <div class="section-head"><div><h2>Learned routes</h2><p class="hint">One route shown per agent. Scores below use 100 test runs.</p></div><button class="outline" type="button" id="play">Play routes</button></div>
+  <div class="section-head"><div><h2>Learned routes</h2><p class="hint" id="test-note"></p></div><button class="outline" type="button" id="play">Play routes</button></div>
   <div class="panes">
     <article class="agent-pane"><h3 class="agent-a">Agent A</h3><canvas id="map-a" role="img" aria-label="Agent A evaluation route"></canvas><dl id="scores-a"></dl></article>
     <article class="agent-pane"><h3 class="agent-b">Agent B</h3><canvas id="map-b" role="img" aria-label="Agent B evaluation route"></canvas><dl id="scores-b"></dl></article>
   </div>
   <p id="comparison" class="summary"></p>
-  <details><summary>Learning curve and test method</summary><div class="curve"><canvas id="curve" role="img" aria-label="Goal reach rates during training for both agents"></canvas></div><p id="curve-note" class="hint"></p><p class="hint">The chart uses 30 evaluation runs per checkpoint. Final scores use 100 runs with a separate seed stream. The agents train and test on the same maze.</p></details>
+  <details><summary>Learning curve and test method</summary><div class="curve"><canvas id="curve" role="img" aria-label="Goal reach rates during training for both agents"></canvas></div><p id="curve-note" class="hint"></p><p class="hint">The chart uses 30 evaluation runs per checkpoint. Final tests use a separate seed stream. The agents train and test on the same maze.</p><p id="run-settings" class="hint"></p></details>
 </section>
-<footer><a href="https://github.com/Lumi010/rl-gridworld/blob/main/docs/lesson.md">Classroom exercise</a><a href="https://github.com/Lumi010/rl-gridworld/tree/main/legacy/python">Original Python version</a></footer>
+<section class="guide" aria-labelledby="guide-heading">
+  <h2 id="guide-heading" tabindex="-1">About GridWorld</h2>
+  <p>I wrote the first version in Python to learn reinforcement learning. A maze made it easy to watch what happened after each move. In this browser version, you can see whether a bigger penalty makes the agent take a longer route.</p>
+  <h3>What is reinforcement learning?</h3>
+  <p>An agent takes an action, sees what happens, and gets a reward or penalty. It learns from those attempts which actions are worth taking over time. Here the state is the tile the agent is on. The actions are up, right, down, and left. The problem is <strong>discrete</strong> because it has a fixed set of tiles and moves.</p>
+  <details>
+    <summary>Where Q-learning and PPO fit</summary>
+    <p><strong>Model-based</strong> methods use a model of what will happen after an action to help plan ahead. <strong>Model-free</strong> methods learn from the results of actions. Q-learning learns a value for each state and action. PPO learns a policy, which tells the agent how to choose an action. This lab uses tabular Q-learning. <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro2.html">Read more about RL methods</a>.</p>
+  </details>
+  <h3>What you can try</h3>
+  <p>Draw a maze, set the step and hazard costs, then train two agents on it. Try changing the hazard cost for just one agent. Watch both routes and compare their goal counts, steps, and visits to hazards. Open Advanced settings to tune learning or test with sideways slips. Copy the experiment link to share the same maze and settings.</p>
+  <h3>How I built it</h3>
+  <p>The browser version uses JavaScript and runs training in a web worker so the maze editor stays responsive. Each agent keeps a Q-table with one value for each tile and move. During training, it sometimes takes a random move to explore. During testing, it picks the move with the highest value and breaks ties randomly.</p>
+  <details>
+    <summary>See a Q-learning update</summary>
+    <p>After a move, the target is the reward just earned plus the discounted value of the best move from the new tile. The learning rate controls how far the old value moves toward that target.</p>
+    <pre><code>target = reward + discount × best value at the next tile
+new value = old value + learning rate × (target − old value)</code></pre>
+    <p>On an ordinary step worth −1 point, if both the old value and the best next value are zero, a learning rate of 0.25 moves the value to −0.25. At the goal or step limit, the target is the reward from that last move.</p>
+  </details>
+  <h3>What to look for in the demo</h3>
+  <p>With the default maze and seed, Agent A takes a nine-step shortcut through three hazards. Agent B has a larger hazard penalty and takes an eleven-step detour. Both reach the goal, so the routes and hazard counts show what a success score alone would miss.</p>
+  <h3>Who it’s for</h3>
+  <p>If you’re learning RL for the first time, you can use this lab to see how rewards and exploration change behaviour without writing code. The same ideas come up in game agents, robot navigation, and scheduling, where the best choice can depend on what it costs later.</p>
+  <p class="guide-links">
+    <a href="https://github.com/Lumi010/rl-gridworld/tree/main/legacy/python">Original Python code on GitHub</a>
+    <a href="https://github.com/Lumi010/rl-gridworld/tree/main/web">Browser code on GitHub</a>
+  </p>
+</section>
+<footer><a href="https://github.com/Lumi010/rl-gridworld/blob/main/docs/lesson.md">Classroom exercise</a></footer>
 </main>
 </body>
 </html>

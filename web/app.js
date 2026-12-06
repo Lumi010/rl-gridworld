@@ -1,13 +1,26 @@
 import {WIDTH,HEIGHT,SIZE,example,shareCode,readShare,validate} from "./grid.js";
 
 const $ = id => document.getElementById(id);
-const options = ["a-step","a-hazard","b-step","b-hazard","slip","episodes","seed"];
+const learnerFields = [
+  ["rate","learningRate",1],
+  ["discount","discount",1],
+  ["exploration-start","explorationStart",100],
+  ["exploration-floor","explorationFloor",100],
+  ["random-start","randomStart",100]
+];
+const agents = ["a","b"];
 const colors = {a:"#503980",b:"#9c3f28"};
 let setup = example();
 let tool = "walls", history = [];
 let worker, result, resultGrid, revision = 0;
 let frame = Infinity, animation;
 const tiles = [];
+
+$("read-guide").addEventListener("click", () => {
+  const heading = $("guide-heading");
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:"start"});
+});
 
 function roleAt(cell,grid) {
   if (cell === grid.start) return "start";
@@ -81,25 +94,68 @@ for (const button of document.querySelectorAll("[data-tool]")) {
 }
 
 function fillSettings() {
-  const values = [-setup.a.step,-setup.a.hazard,-setup.b.step,-setup.b.hazard,Math.round(setup.slip*100),setup.episodes,setup.seed];
-  options.forEach((id,index) => {$(id).value = values[index];});
+  for (const agent of agents) {
+    $(`${agent}-step`).value = -setup[agent].step;
+    $(`${agent}-hazard`).value = -setup[agent].hazard;
+    for (const [field,key,scale] of learnerFields) {
+      $(`${agent}-${field}`).value = scale === 1 ? setup.learners[agent][key] : percent(setup.learners[agent][key]);
+    }
+  }
+  $("episodes").value = setup.episodes;
+  $("seed").value = setup.seed;
+  $("slip").value = percent(setup.slip);
+  $("goal-bonus").value = setup.test.goalBonus;
+  $("max-steps").value = setup.test.maxSteps;
+  $("test-slip").value = setup.test.slip === null ? "" : percent(setup.test.slip);
+  $("test-trials").value = setup.test.trials;
+  updateGoalHint();
+}
+
+function percent(value) {
+  return Number((value * 100).toFixed(6));
+}
+
+function updateGoalHint() {
+  const bonus = $("goal-bonus").valueAsNumber;
+  $("goal-value").textContent = $("goal-bonus").validity.valid ? `+${bonus}` : "—";
+}
+
+function readLearner(agent) {
+  return Object.fromEntries(learnerFields.map(([field,key,scale]) => [key,$(`${agent}-${field}`).valueAsNumber / scale]));
 }
 
 function readSettings() {
   const advanced = $("advanced");
   if (advanced.querySelector(":invalid")) advanced.open = true;
   if (!$("settings").reportValidity()) throw new Error("Check the highlighted settings.");
-  const values = options.map(id => $(id).valueAsNumber);
-  const [aStep,aHazard,bStep,bHazard,slip,episodes,seed] = values;
   return validate({
     grid:structuredClone(setup.grid),
-    a:{step:-aStep,hazard:0-aHazard},
-    b:{step:-bStep,hazard:0-bHazard},
-    slip:slip/100,episodes,seed
+    a:{step:-$("a-step").valueAsNumber,hazard:0-$("a-hazard").valueAsNumber},
+    b:{step:-$("b-step").valueAsNumber,hazard:0-$("b-hazard").valueAsNumber},
+    slip:$("slip").valueAsNumber / 100,
+    episodes:$("episodes").valueAsNumber,
+    seed:$("seed").valueAsNumber,
+    learners:{a:readLearner("a"),b:readLearner("b")},
+    test:{
+      goalBonus:$("goal-bonus").valueAsNumber,
+      maxSteps:$("max-steps").valueAsNumber,
+      trials:$("test-trials").valueAsNumber,
+      slip:$("test-slip").value === "" ? null : $("test-slip").valueAsNumber / 100
+    }
   });
 }
 
-$("settings").addEventListener("input", invalidate);
+$("settings").addEventListener("input", event => {
+  if (event.target === $("goal-bonus")) updateGoalHint();
+  invalidate();
+});
+$("match-agents").addEventListener("click", () => {
+  for (const field of ["step","hazard",...learnerFields.map(([id]) => id)]) {
+    $(`b-${field}`).value = $(`a-${field}`).value;
+  }
+  invalidate();
+  $("status").textContent = "Copied Agent A’s rewards and learning settings to Agent B. Train again to compare.";
+});
 $("undo").addEventListener("click", () => {
   if (!history.length) return;
   setup.grid = history.pop();
@@ -203,7 +259,7 @@ function showResult(data,input) {
   resultGrid = input.grid;
   frame = Infinity;
   $("results").hidden = false;
-  for (const agent of ["a","b"]) {
+  for (const agent of agents) {
     const scores = $(`scores-${agent}`);
     const {metrics}=result[agent];
     scores.replaceChildren();
@@ -212,7 +268,14 @@ function showResult(data,input) {
     metric(scores,"Hazard visits / run",metrics.hazards.toFixed(1));
   }
   $("comparison").textContent = "Steps are averaged over successful runs. Hazard visits include every run.";
+  $("test-note").textContent = `One example route per agent. Scores use ${input.test.trials} test runs of up to ${input.test.maxSteps} steps per agent.`;
   $("curve-note").textContent = "Agent A is solid violet. Agent B is dashed rust. Matching scores overlap.";
+  const shared = `Seed ${input.seed} · Goal bonus +${input.test.goalBonus} · Training slip ${percent(input.slip)}% · Test slip ${percent(input.test.slip ?? input.slip)}%`;
+  const learning = agents.map(agent => {
+    const config = input.learners[agent];
+    return `Agent ${agent.toUpperCase()} · Learning rate ${config.learningRate} · Discount ${config.discount} · Exploration ${percent(config.explorationStart)}% to ${percent(config.explorationFloor)}% · Random starts ${percent(config.randomStart)}%`;
+  });
+  $("run-settings").textContent = [shared,...learning].join("\n");
   $("status").textContent = "Comparison complete. Change one setting and train again to test its effect.";
   drawResults();
 }
@@ -277,6 +340,7 @@ function loadExperiment() {
   }
   history = [];
   fillSettings();
+  if (location.hash) $("advanced").open = true;
   invalidate();
   updateMaze();
   train();
