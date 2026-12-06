@@ -69,20 +69,23 @@
       <section aria-labelledby="protocol-heading">
       <h3 id="protocol-heading">Shared training and tests</h3>
       <div class="common">
-        <label for="episodes">Training episodes</label><input id="episodes" type="number" min="200" max="6000" step="1" required>
+        <label for="episodes">Training episodes per seed</label><input id="episodes" type="number" min="200" max="6000" step="1" required>
         <label for="seed">Random seed</label><input id="seed" type="number" min="0" max="2147483647" step="1" required>
+        <label for="seed-count">Training seeds</label><input id="seed-count" type="number" min="1" max="5" step="1" aria-describedby="seeds-help" required>
         <label for="goal-bonus">Goal bonus</label><input id="goal-bonus" type="number" min="0" max="100" step="any" required>
         <label for="max-steps">Steps per run</label><input id="max-steps" type="number" min="10" max="200" step="1" required>
         <label for="slip">Training slip (%)</label><input id="slip" type="number" min="0" max="35" step="any" required>
         <label for="test-slip">Test slip (%)</label><input id="test-slip" type="number" min="0" max="35" step="any" placeholder="Same" aria-describedby="slip-help">
         <label for="test-trials">Final test runs</label><input id="test-trials" type="number" min="10" max="500" step="1" required>
       </div>
+      <p class="hint" id="seeds-help">Use several seeds to train each agent from scratch more than once. Both agents get the same seeds and test conditions.</p>
       <p class="hint" id="slip-help">Slip can send a move sideways. Leave test slip blank to use training slip.</p>
       </section>
       </div>
     </details>
     <div class="form-actions">
       <button type="submit" class="primary" id="train">Train and compare</button>
+      <button type="button" class="outline" id="stop" hidden>Stop training</button>
       <button type="button" class="outline" id="share" aria-label="Copy experiment link">Copy link</button>
     </div>
     <input id="share-link" type="url" aria-label="Link to this experiment" readonly hidden>
@@ -95,7 +98,30 @@
     <article class="agent-pane"><h3 class="agent-b">Agent B</h3><canvas id="map-b" role="img" aria-label="Agent B evaluation route"></canvas><dl id="scores-b"></dl></article>
   </div>
   <p id="comparison" class="summary"></p>
-  <details><summary>Learning curve and test method</summary><div class="curve"><canvas id="curve" role="img" aria-label="Goal reach rates during training for both agents"></canvas></div><p id="curve-note" class="hint"></p><p class="hint">The chart uses 30 evaluation runs per checkpoint. Final tests use a separate seed stream. The agents train and test on the same maze.</p><p id="run-settings" class="hint"></p></details>
+  <details>
+    <summary>Learning curve and test method</summary>
+    <div class="curve-controls">
+      <label for="curve-metric">Plot</label>
+      <select id="curve-metric">
+        <option value="goals">Goal reach rate</option>
+        <option value="steps">Steps per success</option>
+        <option value="hazards">Hazard visits per run</option>
+        <option value="bumps">Blocked moves per run</option>
+      </select>
+    </div>
+    <div class="curve"><canvas id="curve" role="img" aria-label="Goal reach rates during training for both agents"></canvas></div>
+    <p id="curve-note" class="hint"></p>
+    <p class="hint">The chart pools 30 tests per checkpoint for each trained policy. Final scores use a separate test stream on the same maze.</p>
+    <p class="hint">A gap in an agent’s steps curve means it had zero successes at that checkpoint.</p>
+    <section id="seed-results" class="seed-results" aria-labelledby="seed-heading" hidden>
+      <h3 id="seed-heading">Final goals by training seed</h3>
+      <table>
+        <thead><tr><th scope="col">Seed</th><th scope="col" class="agent-a">Agent A</th><th scope="col" class="agent-b">Agent B</th></tr></thead>
+        <tbody id="seed-rows"></tbody>
+      </table>
+    </section>
+    <p id="run-settings" class="hint"></p>
+  </details>
 </section>
 <section class="guide" aria-labelledby="guide-heading">
   <h2 id="guide-heading" tabindex="-1">About GridWorld</h2>

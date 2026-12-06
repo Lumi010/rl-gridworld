@@ -5,6 +5,7 @@ export const MOVES = [[0,-1],[1,0],[0,1],[-1,0]];
 export const ARROWS = ["↑","→","↓","←"];
 const SNAPSHOTS = 8;
 const CHECKPOINT_TRIALS = 30;
+const MAX_SEED = 2147483647;
 const DEFAULT_LEARNER = Object.freeze({
   learningRate: .25, discount: .94,
   explorationStart: .95, explorationFloor: .06, randomStart: .27
@@ -21,7 +22,7 @@ export function example() {
     },
     a: {step: -1, hazard: -.2},
     b: {step: -1, hazard: -10},
-    slip: 0, episodes: 2200, seed: 135,
+    slip: 0, episodes: 2200, seed: 135, seedCount: 1,
     learners: {a: {...DEFAULT_LEARNER}, b: {...DEFAULT_LEARNER}},
     test: {...DEFAULT_TEST}
   };
@@ -64,7 +65,7 @@ function validateProtocol(settings = {}) {
 
 export function validate(setup) {
   if (!setup || !setup.grid) throw new Error("Missing maze.");
-  const {grid,a,b,slip,episodes,seed} = setup;
+  const {grid,a,b,slip,episodes,seed,seedCount = 1} = setup;
   const {start,goal,walls,hazards} = grid;
   if (!validCell(start) || !validCell(goal) || start === goal || !Array.isArray(walls) || !Array.isArray(hazards) ||
       walls.some(cell => !validCell(cell)) || hazards.some(cell => !validCell(cell))) {
@@ -79,13 +80,16 @@ export function validate(setup) {
     }
   }
   if (!Number.isFinite(slip) || slip < 0 || slip > .35 || !Number.isInteger(episodes) || episodes < 200 ||
-      episodes > 6000 || !Number.isInteger(seed) || seed < 0 || seed > 2147483647) {
+      episodes > 6000 || !Number.isInteger(seed) || seed < 0 || seed > MAX_SEED) {
     throw new Error("Use 200–6,000 episodes, 0–35% slip, and a valid seed.");
+  }
+  if (!Number.isInteger(seedCount) || !inRange(seedCount,1,5)) {
+    throw new Error("Choose one to five training seeds.");
   }
   if (!goalReachable(grid)) throw new Error("There is no route from start to goal. Remove a wall and try again.");
   const learners = setup.learners === undefined ? {} : settingsObject(setup.learners);
   return {
-    grid: {start,goal,walls,hazards}, a, b, slip, episodes, seed,
+    grid: {start,goal,walls,hazards}, a, b, slip, episodes, seed, seedCount,
     learners: {
       a: validateLearner(learners.a,"A"),
       b: validateLearner(learners.b,"B")
@@ -177,13 +181,13 @@ function evaluation(q,world,reward,count,seed) {
   return {trials:count, goals, steps: goals ? steps/goals : null, hazards:hazards/count, bumps:bumps/count};
 }
 
-function fit(training,test,reward,learner,episodes,seed,progress) {
+function fit(training,test,reward,learner,{episodes,seed,evaluationSeed,progress}) {
   const q = new Float64Array(SIZE * 4);
   const random = rng(seed);
   const noise = rng(seed^0x824ac);
   const sample = rng(seed^0xab9428);
   const every = Math.ceil(episodes/SNAPSHOTS);
-  const checkpoint = episode => ({episode,...evaluation(q,test,reward,CHECKPOINT_TRIALS,seed^0x53038)});
+  const checkpoint = episode => ({episode,...evaluation(q,test,reward,CHECKPOINT_TRIALS,evaluationSeed^0x53038)});
   const history = [checkpoint(0)];
   for (let i=1;i<=episodes;i++) {
     const start = sample() < learner.randomStart
@@ -195,22 +199,62 @@ function fit(training,test,reward,learner,episodes,seed,progress) {
       progress?.(i);
     }
   }
-  const metrics = evaluation(q,test,reward,test.trials,seed^0xf01656);
-  const replay = run(q,test,reward,rng(seed^0xbd267),rng(seed^0x3786aa),0,null,true);
+  const metrics = evaluation(q,test,reward,test.trials,evaluationSeed^0xf01656);
+  const replay = run(q,test,reward,rng(evaluationSeed^0xbd267),rng(evaluationSeed^0x3786aa),0,null,true);
   return {metrics,history,replay,q:Array.from(q, value => Number(value.toFixed(3)))};
 }
 
+function poolMetrics(results) {
+  let trials = 0, goals = 0, steps = 0, hazards = 0, bumps = 0;
+  for (const result of results) {
+    trials += result.trials;
+    goals += result.goals;
+    steps += (result.steps ?? 0) * result.goals;
+    hazards += result.hazards * result.trials;
+    bumps += result.bumps * result.trials;
+  }
+  return {trials, goals, steps: goals ? steps/goals : null, hazards: hazards/trials, bumps: bumps/trials};
+}
+
+function summarize(runs) {
+  const first = runs[0];
+  if (runs.length === 1) return first;
+  return {
+    ...first,
+    metrics: poolMetrics(runs.map(run => run.metrics)),
+    history: first.history.map(({episode},index) => ({
+      episode,...poolMetrics(runs.map(run => run.history[index]))
+    }))
+  };
+}
+
 export function compare(input,notify) {
-  const {grid,a,b,slip,episodes,seed,learners,test} = validate(input);
+  const setup = validate(input);
+  const {grid,slip,episodes,seed,seedCount,learners,test} = setup;
   const walls = new Set(grid.walls);
   const hazards = new Set(grid.hazards);
   const trainingStarts = Array.from({length:SIZE},(_,i)=>i).filter(i=>!walls.has(i) && !hazards.has(i) && i!==grid.goal);
   const world = {...grid,walls,hazards,goalBonus:test.goalBonus,maxSteps:test.maxSteps};
   const training = {...world,slip,trainingStarts};
   const evaluationWorld = {...world,slip:test.slip ?? slip,trials:test.trials};
+  const seeds = Array.from({length:seedCount},(_,offset) => (seed + offset) % (MAX_SEED + 1));
+  const total = episodes * 2 * seedCount;
+  let completed = 0;
+  function trainAgent(agent) {
+    return seeds.map(trainingSeed => {
+      const run = fit(training,evaluationWorld,setup[agent],learners[agent],{
+        episodes, seed:trainingSeed, evaluationSeed:seed,
+        progress:count=>notify?.(completed + count,total)
+      });
+      completed += episodes;
+      return run;
+    });
+  }
+  const a = trainAgent("a");
+  const b = trainAgent("b");
   return {
-    a:fit(training,evaluationWorld,a,learners.a,episodes,seed,count=>notify?.(count,episodes*2)),
-    b:fit(training,evaluationWorld,b,learners.b,episodes,seed,count=>notify?.(episodes+count,episodes*2))
+    a:summarize(a), b:summarize(b),
+    bySeed:seeds.map((trainingSeed,index) => ({seed:trainingSeed,a:a[index].metrics,b:b[index].metrics}))
   };
 }
 

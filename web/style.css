@@ -11,7 +11,7 @@
 body { margin: 0; background: #fff; color: var(--ink); }
 main { width: min(980px, calc(100% - 40px)); margin: 22px auto 28px; }
 [hidden] { display: none !important; }
-button,input { font: inherit; }
+button,input,select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
@@ -77,7 +77,16 @@ dt { color: var(--muted); font-size: .77rem; }
 dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 .summary { color: var(--muted); font-size: .82rem; }
 .results details { margin-top: 6px; }
+.curve-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: .83rem; }
+.curve-controls select { border: 1px solid #bcc4ba; border-radius: 3px; padding: 2px 5px; color: var(--ink); background: #fff; }
 .curve { max-width: 620px; margin: 6px 0; }
+.seed-results { max-width: 540px; margin-top: 10px; }
+.seed-results table { width: 100%; border-collapse: collapse; margin-top: 2px; font-size: .8rem; }
+.seed-results th,.seed-results td { padding: 4px; border-bottom: 1px solid var(--line); text-align: left; }
+.seed-results td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.seed-results meter { width: clamp(32px,10vw,98px); border: 0; vertical-align: middle; }
+.seed-results meter::-webkit-meter-optimum-value { background: currentColor; }
+.seed-results meter::-moz-meter-bar { background: currentColor; }
 #run-settings { margin-top: 4px; white-space: pre-line; }
 .curve canvas { aspect-ratio: 2.7; }
 .guide { max-width: 720px; padding-top: 13px; margin-top: 18px; border-top: 1px solid var(--line); font-size: .9rem; }

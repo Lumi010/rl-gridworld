@@ -16,6 +16,7 @@ jobs:
           node-version: '22'
       - run: node --test
       - run: node --check web/app.js
+      - run: node --check web/charts.js
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

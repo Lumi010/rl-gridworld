@@ -25,6 +25,12 @@ Try **Copy Agent A to Agent B**, then set Agent B's learning rate to zero and ru
 
 Exploration starts with the entered setting as the top of a quadratic decay and stays at or above the floor. Set the two values equal to use a constant chance of random action. Random starts apply only during training. Every test starts at the marked start.
 
+### Repeat and read the graphs
+
+Set **Training seeds** to 3 or 5 to train each agent from scratch several times. With a starting seed of 135 and three repetitions, both agents use 135, 136, and 137. Every trained policy gets the same final test streams, so the seed comparison can show differences from training. The replays use the first seed and the scores pool all test runs.
+
+Open **Learning curve and test method** to plot goal rate, steps per success, hazard visits, or blocked moves at training checkpoints. A gap in steps means there were no successes for that point. The final goals by seed show whether an apparent difference held across the repetitions. Results describe the maze and settings you used.
+
 ## What is being compared?
 
 | Part | How it works |
@@ -49,6 +55,7 @@ Use Node.js 20 or later and open [the local lab](http://127.0.0.1:8780/). There 
 
 - `web/grid.js` contains the environment, learner, seeded evaluation, and share format.
 - `web/worker.js` runs experiments away from the UI thread.
-- `web/app.js` contains the keyboard-accessible maze editor, replay, and chart.
+- `web/app.js` contains the keyboard-accessible maze editor, replay, and results controls.
+- `web/charts.js` draws the checkpoint graphs from the worker results.
 - `test/` checks route outcomes, deterministic comparisons, and share validation.
 - The original Python terminal project is available in [legacy/python](legacy/python/README.md).

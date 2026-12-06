@@ -35,6 +35,7 @@ test("older shared links restore the original learning and evaluation defaults",
   const legacy = {...original};
   delete legacy.learners;
   delete legacy.test;
+  delete legacy.seedCount;
   assert.deepEqual(readShare(btoa(JSON.stringify(legacy))),original);
   assert.deepEqual(compare(legacy),compare(original));
 });
@@ -73,6 +74,7 @@ test("edited tuning and an explicit zero test slip survive sharing",()=>{
   input.test.goalBonus = 30;
   input.learners.a.discount = .8;
   input.learners.b.randomStart = 1;
+  input.seedCount = 3;
   assert.deepEqual(readShare(shareCode(input)),input);
 });
 
@@ -85,4 +87,40 @@ test("invalid exploration schedules and test settings are rejected",()=>{
   assert.throws(()=>validate(input),/test runs/);
   input.test = [];
   assert.throws(()=>validate(input),/advanced settings/);
+  input.test = example().test;
+  input.seedCount = 6;
+  assert.throws(()=>validate(input),/training seeds/);
+});
+
+test("several training seeds pool test scores and keep the first seed's replay",()=>{
+  const input = example();
+  input.episodes = 200;
+  input.test.trials = 17;
+  input.test.slip = .25;
+  const first = compare(input);
+  input.seedCount = 3;
+  const updates = [];
+  const result = compare(input,(done,total) => updates.push({done,total}));
+  assert.deepEqual(result.bySeed.map(row => row.seed),[135,136,137]);
+  assert.deepEqual(result.a.replay,first.a.replay);
+  assert.deepEqual(result.bySeed[0].a,first.a.metrics);
+  assert.equal(result.a.metrics.trials,51);
+  assert.equal(result.a.metrics.goals,result.bySeed.reduce((total,row) => total + row.a.goals,0));
+  const successfulSteps = result.bySeed.reduce((total,row) => total + (row.a.steps ?? 0) * row.a.goals,0);
+  assert.equal(result.a.metrics.steps,result.a.metrics.goals ? successfulSteps/result.a.metrics.goals : null);
+  assert.equal(result.a.history[0].trials,90);
+  assert.deepEqual(updates.at(-1),{done:1200,total:1200});
+  assert.ok(updates.every((value,i) => i === 0 || value.done > updates[i-1].done));
+});
+
+test("the same test stream is used for every training seed",()=>{
+  const input = example();
+  input.seed = 2147483647;
+  input.seedCount = 3;
+  input.episodes = 200;
+  input.learners.a.learningRate = 0;
+  const result = compare(input);
+  assert.deepEqual(result.bySeed.map(row => row.seed),[2147483647,0,1]);
+  assert.ok(result.a.q.every(value => value === 0));
+  for (const row of result.bySeed) assert.deepEqual(row.a,result.bySeed[0].a);
 });

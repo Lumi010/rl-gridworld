@@ -1,4 +1,5 @@
 import {WIDTH,HEIGHT,SIZE,example,shareCode,readShare,validate} from "./grid.js";
+import {AGENT_COLORS,context,drawLearningCurve} from "./charts.js";
 
 const $ = id => document.getElementById(id);
 const learnerFields = [
@@ -9,7 +10,6 @@ const learnerFields = [
   ["random-start","randomStart",100]
 ];
 const agents = ["a","b"];
-const colors = {a:"#503980",b:"#9c3f28"};
 let setup = example();
 let tool = "walls", history = [];
 let worker, result, resultGrid, revision = 0;
@@ -103,6 +103,7 @@ function fillSettings() {
   }
   $("episodes").value = setup.episodes;
   $("seed").value = setup.seed;
+  $("seed-count").value = setup.seedCount;
   $("slip").value = percent(setup.slip);
   $("goal-bonus").value = setup.test.goalBonus;
   $("max-steps").value = setup.test.maxSteps;
@@ -135,6 +136,7 @@ function readSettings() {
     slip:$("slip").valueAsNumber / 100,
     episodes:$("episodes").valueAsNumber,
     seed:$("seed").valueAsNumber,
+    seedCount:$("seed-count").valueAsNumber,
     learners:{a:readLearner("a"),b:readLearner("b")},
     test:{
       goalBonus:$("goal-bonus").valueAsNumber,
@@ -171,21 +173,6 @@ $("reset").addEventListener("click", () => {
   window.history.replaceState(null,"",location.pathname + location.search);
 });
 
-function context(canvas) {
-  const {width,height} = canvas.getBoundingClientRect();
-  if (!width || !height) return null;
-  const ratio = window.devicePixelRatio || 1;
-  const pixelWidth = Math.round(width*ratio), pixelHeight = Math.round(height*ratio);
-  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-    canvas.width = pixelWidth;
-    canvas.height = pixelHeight;
-  }
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(ratio,0,0,ratio,0,0);
-  ctx.clearRect(0,0,width,height);
-  return {ctx,width,height};
-}
-
 function drawMap(agent) {
   if (!result) return;
   const canvas = $(`map-${agent}`);
@@ -207,7 +194,7 @@ function drawMap(agent) {
   }
   const path = result[agent].replay.path;
   const end = Math.min(path.length-1,frame);
-  ctx.strokeStyle=colors[agent];ctx.lineWidth=Math.max(2,size*.12);ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.strokeStyle=AGENT_COLORS[agent];ctx.lineWidth=Math.max(2,size*.12);ctx.lineCap="round";ctx.lineJoin="round";
   ctx.setLineDash(agent === "b" ? [size*.24,size*.17] : []);
   ctx.beginPath();
   for(let i=0;i<=end;i++){
@@ -217,34 +204,11 @@ function drawMap(agent) {
   ctx.stroke();
   ctx.setLineDash([]);
   const [x,y]=point(path[end]);
-  ctx.fillStyle=colors[agent];ctx.beginPath();ctx.arc(x,y,size*.16,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=AGENT_COLORS[agent];ctx.beginPath();ctx.arc(x,y,size*.16,0,Math.PI*2);ctx.fill();
 }
 
 function drawCurve() {
-  if (!result) return;
-  const data = context($("curve"));
-  if (!data) return;
-  const {ctx,width,height} = data;
-  const left=41,right=width-15,top=14,bottom=height-23;
-  const max=result.a.history.at(-1).episode;
-  const x=value=>left+(right-left)*value/max;
-  const y=value=>bottom-(bottom-top)*value;
-  ctx.font="11px sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
-  for (const ratio of [0,.5,1]) {
-    ctx.fillStyle="#38463b";ctx.fillText(`${ratio*100}%`,4,y(ratio));
-    ctx.strokeStyle="#b9c1b3";ctx.beginPath();ctx.moveTo(left,y(ratio));ctx.lineTo(right,y(ratio));ctx.stroke();
-  }
-  ctx.fillText("0",left,height-9);ctx.textAlign="right";ctx.fillText(`${max} episodes`,right,height-9);
-  for(const agent of ["a","b"]){
-    ctx.strokeStyle=colors[agent];ctx.lineWidth=2;ctx.setLineDash(agent === "b" ? [5,3] : []);
-    ctx.beginPath();
-    result[agent].history.forEach((point,i)=>{
-      const px=x(point.episode),py=y(point.goals/point.trials);
-      if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);
-    });
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
+  if (result) drawLearningCurve($("curve"),result,$("curve-metric").value);
 }
 
 function drawResults() {drawMap("a");drawMap("b");drawCurve();}
@@ -252,6 +216,30 @@ function drawResults() {drawMap("a");drawMap("b");drawCurve();}
 function metric(list,label,value) {
   const group=document.createElement("div"), term=document.createElement("dt"), description=document.createElement("dd");
   term.textContent=label;description.textContent=value;group.append(term,description);list.append(group);
+}
+
+function showSeeds(groups) {
+  $("seed-results").hidden = groups.length === 1;
+  const body = $("seed-rows");
+  body.replaceChildren();
+  if (groups.length === 1) return;
+  for (const group of groups) {
+    const row = body.insertRow();
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = group.seed;
+    row.append(heading);
+    for (const agent of agents) {
+      const {goals,trials} = group[agent];
+      const marker = document.createElement("meter");
+      marker.className = `agent-${agent}`;
+      marker.max = trials;
+      marker.value = goals;
+      marker.setAttribute("aria-hidden","true");
+      const cell = row.insertCell();
+      cell.append(marker,` ${goals}/${trials}`);
+    }
+  }
 }
 
 function showResult(data,input) {
@@ -268,14 +256,17 @@ function showResult(data,input) {
     metric(scores,"Hazard visits / run",metrics.hazards.toFixed(1));
   }
   $("comparison").textContent = "Steps are averaged over successful runs. Hazard visits include every run.";
-  $("test-note").textContent = `One example route per agent. Scores use ${input.test.trials} test runs of up to ${input.test.maxSteps} steps per agent.`;
+  $("test-note").textContent = input.seedCount === 1
+    ? `One example route per agent. Scores use ${input.test.trials} test runs of up to ${input.test.maxSteps} steps per agent.`
+    : `Routes show seed ${input.seed}. Scores pool ${input.test.trials} tests from each of ${input.seedCount} trained policies per agent, with up to ${input.test.maxSteps} steps per test.`;
   $("curve-note").textContent = "Agent A is solid violet. Agent B is dashed rust. Matching scores overlap.";
-  const shared = `Seed ${input.seed} · Goal bonus +${input.test.goalBonus} · Training slip ${percent(input.slip)}% · Test slip ${percent(input.test.slip ?? input.slip)}%`;
+  const shared = `Training seeds ${result.bySeed.map(group => group.seed).join(", ")} · Goal bonus +${input.test.goalBonus} · Training slip ${percent(input.slip)}% · Test slip ${percent(input.test.slip ?? input.slip)}%`;
   const learning = agents.map(agent => {
     const config = input.learners[agent];
     return `Agent ${agent.toUpperCase()} · Learning rate ${config.learningRate} · Discount ${config.discount} · Exploration ${percent(config.explorationStart)}% to ${percent(config.explorationFloor)}% · Random starts ${percent(config.randomStart)}%`;
   });
   $("run-settings").textContent = [shared,...learning].join("\n");
+  showSeeds(result.bySeed);
   $("status").textContent = "Comparison complete. Change one setting and train again to test its effect.";
   drawResults();
 }
@@ -289,26 +280,40 @@ function train() {
   const started = revision;
   $("status").textContent = "Training both agents…";
   $("train").disabled = true;
-  worker = new Worker(new URL("./worker.js",import.meta.url),{type:"module"});
-  worker.onmessage = ({data}) => {
+  $("stop").hidden = false;
+  const job = new Worker(new URL("./worker.js",import.meta.url),{type:"module"});
+  worker = job;
+  job.onmessage = ({data}) => {
+    if (worker !== job) return;
     if (data.done) {
       if (revision === started) $("status").textContent = `Training both agents… ${Math.round(100*data.done/data.total)}%`;
       return;
     }
-    worker.terminate();
-    worker=null;
-    $("train").disabled=false;
+    stopWorker();
     if (revision !== started) {$("status").textContent="Setup changed during training. Run the comparison again.";return;}
     if (data.error) {$("status").textContent=data.error;return;}
     showResult(data.result,input);
   };
-  worker.onerror = () => {
-    worker?.terminate(); worker=null; $("train").disabled=false;
+  job.onerror = () => {
+    if (worker !== job) return;
+    stopWorker();
     $("status").textContent="Could not start training. Reload the page and try again.";
   };
-  worker.postMessage(input);
+  job.postMessage(input);
 }
 
+function stopWorker() {
+  worker?.terminate();
+  worker = null;
+  $("train").disabled = false;
+  $("stop").hidden = true;
+}
+
+$("stop").addEventListener("click",()=>{
+  stopWorker();
+  $("status").textContent = result ? "Training stopped. The previous comparison is still shown." : "Training stopped.";
+});
+$("curve-metric").addEventListener("change",drawCurve);
 $("settings").addEventListener("submit",event=>{event.preventDefault();train();});
 $("share").addEventListener("click",async()=>{
   try {
